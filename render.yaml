@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: esbat-pilote
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: node server.js
+    envVars:
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      - key: WA_NUMBER
+        value: "2250747109292"

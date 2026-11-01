@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESBAT ASSISTANCE — Le Pilote</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#F4F7F8; --surface:#FFFFFF; --surface-2:#EDF2F4; --fg:#13202A; --muted:#58707F;
+  --line:#D8E2E7; --line-fort:#BDCCD4;
+  --accent:#0C6B70; --accent-fg:#FFFFFF; --accent-doux:#E2F0F0;
+  --ok:#1C7A4E; --ok-doux:#E3F2EA; --warn:#A75F0B; --warn-doux:#FBEEDC; --danger:#B4231A; --danger-doux:#FDECEA;
+  --ombre:0 1px 2px rgba(19,32,42,.06),0 1px 8px rgba(19,32,42,.04); --ombre-lg:0 8px 30px rgba(19,32,42,.10);
+  --ui:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace; --r:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--ui);font-size:15px;line-height:1.5}
+h1,h2,h3{margin:0;letter-spacing:-.01em;font-weight:650}
+a{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding-inline:20px}
+.hidden{display:none!important}
+
+/* header */
+.enTete{position:sticky;top:0;z-index:30;background:rgba(244,247,248,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.enTeteL{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;max-width:1120px;margin:0 auto;flex-wrap:wrap}
+.marque{display:flex;align-items:center;gap:10px}
+.marque .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#0e8187,#0c5b60);display:grid;place-items:center;color:#fff;font-weight:700;font-size:17px}
+.marque b{font-size:16px;font-weight:700;line-height:1}
+.marque span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;display:block;margin-top:2px}
+.hdRight{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.statut{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);font-weight:600}
+.statut .dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.statut.off .dot{background:var(--danger)}
+.userchip{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+.userchip .role{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:var(--accent-doux);color:var(--accent);padding:2px 7px;border-radius:999px}
+.btn{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:9px 16px;font-size:13px;font-weight:600;text-decoration:none;border:1px solid var(--line-fort);color:var(--fg);background:var(--surface);cursor:pointer}
+.btn.primaire{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+.btn.sm{padding:6px 11px;font-size:12px}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.5;cursor:default}
+
+/* tabs */
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:14px 0 0;border-bottom:1px solid var(--line);margin-bottom:22px}
+.tab{white-space:nowrap;border:none;background:transparent;color:var(--muted);font-weight:600;font-size:13.5px;padding:9px 14px;border-radius:9px 9px 0 0;cursor:pointer;border-bottom:2px solid transparent}
+.tab.on{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* cards & grid */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--ombre)}
+.stat .k{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+.stat .v{font-size:28px;font-weight:650;font-family:var(--mono);margin-top:4px}
+.stat .v small{font-size:13px;color:var(--muted);font-family:var(--ui)}
+.stat .sub{font-size:12px;color:var(--muted);margin-top:3px}
+.stat.alert .v{color:var(--warn)} .stat.good .v{color:var(--ok)} .stat.bad .v{color:var(--danger)}
+
+/* table */
+.tbl{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;font-size:13.5px}
+.tbl th{background:var(--surface-2);text-align:left;padding:10px 12px;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.tbl td{padding:10px 12px;border-top:1px solid var(--line);vertical-align:middle}
+.tbl tr:hover td{background:#fafcfc}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;text-transform:uppercase;letter-spacing:.03em}
+.b-demande{background:var(--warn-doux);color:var(--warn)} .b-planifie{background:#E7EEF6;color:#2A5B8A}
+.b-en_cours{background:var(--accent-doux);color:var(--accent)} .b-termine{background:var(--ok-doux);color:var(--ok)}
+.b-annule{background:var(--danger-doux);color:var(--danger)} .b-actif{background:var(--ok-doux);color:var(--ok)}
+.b-suspendu{background:var(--warn-doux);color:var(--warn)} .b-resilie{background:var(--danger-doux);color:var(--danger)}
+.b-haute{background:var(--danger-doux);color:var(--danger)} .b-moyenne{background:var(--warn-doux);color:var(--warn)} .b-basse{background:var(--surface-2);color:var(--muted)}
+
+/* forms */
+.champ{display:flex;flex-direction:column;gap:5px;margin-bottom:13px}
+.champ label{font-size:11px;font-weight:700;color:#526174;text-transform:uppercase;letter-spacing:.04em}
+.champ input,.champ select,.champ textarea{border:1px solid var(--line-fort);border-radius:9px;padding:10px 11px;font-size:14px;background:var(--bg);width:100%}
+.champ input:focus,.champ select:focus,.champ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-doux)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.duo{grid-template-columns:1fr}}
+.panelForm{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--ombre);max-width:560px;margin:0 auto}
+
+/* overlay */
+.ov{position:fixed;inset:0;background:rgba(10,22,28,.5);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
+.ov.on{display:flex}
+.modal{background:var(--surface);border-radius:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto;box-shadow:var(--ombre-lg)}
+.modalHd{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 4px}
+.modalHd h3{font-size:17px} .modalBd{padding:8px 20px 20px}
+.x{background:none;border:none;font-size:20px;cursor:pointer;color:var(--muted);line-height:1}
+
+/* sectionTitre */
+.secT{margin:4px 0 16px}
+.secT h2{font-size:20px} .secT p{color:var(--muted);font-size:13.5px;margin-top:3px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;background:var(--fg);color:#fff;padding:11px 18px;border-radius:22px;font-size:13.5px;z-index:90;box-shadow:var(--ombre-lg);display:none}
+.toast.show{display:block}
+.toast.err{background:var(--danger)}
+.empty{text-align:center;color:var(--muted);padding:30px;border:1px dashed var(--line);border-radius:var(--r)}
+
+/* public landing */
+.hero{padding:48px 0 30px;text-align:center}
+.hero h1{font-size:clamp(26px,5vw,40px);max-width:760px;margin:0 auto 12px}
+.hero .ac{color:var(--accent)}
+.hero p{color:var(--muted);font-size:16px;max-width:600px;margin:0 auto 22px}
+.metiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:10px}
+.metier{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;text-align:center;box-shadow:var(--ombre)}
+.metier b{display:block;font-size:14px} .metier span{font-size:11.5px;color:var(--muted)}
+.formules{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:10px}
+.formule{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--ombre);display:flex;flex-direction:column;gap:10px}
+.formule.vedette{border-color:var(--accent);box-shadow:var(--ombre-lg)}
+.formule .prix{font-family:var(--mono);font-size:26px;font-weight:650} .formule .prix small{font-size:12px;color:var(--muted)}
+.formule ul{margin:0;padding-left:18px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+section{padding:34px 0}
+</style>
+</head>
+<body>
+
+<header class="enTete">
+  <div class="enTeteL">
+    <div class="marque"><div class="logo">E</div><div><b>ESBAT ASSISTANCE</b><span id="roleSub">Assistance à domicile · Abidjan</span></div></div>
+    <div class="hdRight">
+      <span class="statut" id="statut"><span class="dot"></span><span id="statutT">En ligne</span></span>
+      <span id="userBox"></span>
+      <button class="btn sm" id="btnAuth" onclick="openAuth()">Se connecter</button>
+      <button class="btn sm hidden" id="btnLogout" onclick="logout()">Déconnexion</button>
+    </div>
+  </div>
+</header>
+
+<main id="app"><div class="wrap"><p style="padding:40px 0;color:var(--muted)">Chargement…</p></div></main>
+
+<!-- modal auth -->
+<div class="ov" id="authOv">
+  <div class="modal" style="max-width:420px">
+    <div class="modalHd"><h3 id="authTitle">Connexion</h3><button class="x" onclick="closeAuth()">✕</button></div>
+    <div class="modalBd">
+      <div id="regFields" class="hidden">
+        <div class="champ"><label>Nom</label><input id="aNom" placeholder="Votre nom"></div>
+      </div>
+      <div class="champ"><label>Email</label><input id="aEmail" type="email" placeholder="vous@exemple.com"></div>
+      <div class="champ"><label>Mot de passe</label><input id="aPass" type="password" placeholder="••••••••"></div>
+      <div id="authErr" style="color:var(--danger);font-size:13px;margin-bottom:10px;display:none"></div>
+      <button class="btn primaire" style="width:100%;justify-content:center" id="aSubmit" onclick="submitAuth()">Se connecter</button>
+      <p style="text-align:center;font-size:13px;color:var(--muted);margin-top:14px">
+        <span id="authSwitchTxt">Pas encore de compte ?</span>
+        <a href="#" onclick="toggleAuth();return false" id="authSwitchLink">Créer un compte</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- modal générique -->
+<div class="ov" id="modalOv"><div class="modal"><div class="modalHd"><h3 id="modalTitle"></h3><button class="x" onclick="closeModal()">✕</button></div><div class="modalBd" id="modalBody"></div></div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+var S = { user:null, tab:"dashboard", formules:{}, metiers:[], wa:"2250747109292" };
+function $(id){return document.getElementById(id);}
+function el(h){var d=document.createElement('div');d.innerHTML=h.trim();return d.firstChild;}
+function toast(m,err){var t=$('toast');t.textContent=m;t.className='toast show'+(err?' err':'');clearTimeout(t._t);t._t=setTimeout(function(){t.className='toast';},2800);}
+function fmt(n){return (n==null?0:n).toLocaleString('fr-FR')+' F';}
+function escH(s){var d=document.createElement('div');d.textContent=(s==null?'':s);return d.innerHTML;}
+async function api(path, body){
+  var opt={method:body?'POST':'GET',headers:{'Content-Type':'application/json'},credentials:'same-origin'};
+  if(body)opt.body=JSON.stringify(body);
+  var r=await fetch(path,opt); var j={}; try{j=await r.json();}catch(e){}
+  if(!r.ok)throw new Error(j.error||('Erreur '+r.status));
+  return j;
+}
+
+/* ---------- auth ---------- */
+var authMode='login';
+function openAuth(){$('authOv').classList.add('on');$('authErr').style.display='none';}
+function closeAuth(){$('authOv').classList.remove('on');}
+function toggleAuth(){authMode=authMode==='login'?'register':'login';
+  $('authTitle').textContent=authMode==='login'?'Connexion':'Créer un compte';
+  $('aSubmit').textContent=authMode==='login'?'Se connecter':'Créer mon compte';
+  $('regFields').classList.toggle('hidden',authMode!=='register');
+  $('authSwitchTxt').textContent=authMode==='login'?'Pas encore de compte ?':'Déjà un compte ?';
+  $('authSwitchLink').textContent=authMode==='login'?'Créer un compte':'Se connecter';
+}
+async function submitAuth(){
+  var email=$('aEmail').value.trim(), pass=$('aPass').value;
+  try{
+    var j;
+    if(authMode==='register') j=await api('/api/auth/register',{email:email,password:pass,name:$('aNom').value.trim()});
+    else j=await api('/api/auth/login',{email:email,password:pass});
+    S.user=j.user; closeAuth(); afterAuth(); toast('Bienvenue '+(S.user.name||'')+' !');
+  }catch(e){$('authErr').textContent=e.message;$('authErr').style.display='block';}
+}
+async function logout(){await api('/api/auth/logout',{});S.user=null;afterAuth();}
+function afterAuth(){ renderHeader(); route(); }
+
+function renderHeader(){
+  var u=S.user;
+  $('btnAuth').classList.toggle('hidden',!!u);
+  $('btnLogout').classList.toggle('hidden',!u);
+  if(u){
+    var roles={admin:'Admin',regulateur:'Régulateur',technicien:'Technicien',abonne:'Abonné'};
+    $('userBox').innerHTML='<span class="userchip"><span class="role">'+(roles[u.role]||u.role)+'</span>'+escH(u.name||u.email)+'</span>';
+    $('roleSub').textContent = u.role==='abonne'?'Mon espace abonné':(u.role==='technicien'?'Espace technicien':'Le Pilote — gestion');
+  } else { $('userBox').innerHTML=''; $('roleSub').textContent='Assistance à domicile · Abidjan'; }
+}
+
+/* ---------- routeur ---------- */
+function route(){
+  var u=S.user;
+  if(!u) return renderPublic();
+  if(u.role==='abonne') return renderAbonne();
+  if(u.role==='technicien') return renderTech();
+  return renderPilote();
+}
+
+/* ========== PUBLIC ========== */
+function renderPublic(){
+  var f=S.formules;
+  var cardsF=Object.keys(f).map(function(nom){var x=f[nom];var ved=nom==='Confort';
+    return '<div class="formule'+(ved?' vedette':'')+'"><h3>'+nom+'</h3><div class="prix">'+(x.prix).toLocaleString('fr-FR')+'<small> F/mois</small></div>'
+      +'<ul><li>'+escH(x.preventif)+'</li><li>Jusqu\'à '+x.curatif+' interventions curatives/mois</li><li>Pièces facturées à part</li></ul>'
+      +'<button class="btn primaire sm" style="justify-content:center" onclick="choisir(\''+nom+'\')">Choisir '+nom+'</button></div>';
+  }).join('');
+  var metiers=(S.metiers||[]).map(function(m){return '<div class="metier"><b>'+m+'</b><span>entretien & dépannage</span></div>';}).join('');
+  $('app').innerHTML='<div class="wrap">'
+    +'<section class="hero"><h1>Un seul abonnement, <span class="ac">six métiers</span>, 24h/24.</h1>'
+    +'<p>Climatisation, froid, électricité, plomberie, menuiserie et peinture : une équipe à prix fixe mensuel, visite préventive incluse et dépannage rapide.</p>'
+    +'<button class="btn primaire" onclick="scrollTo(0,document.getElementById(\'souscrire\').offsetTop-70)">Souscrire un abonnement</button></section>'
+    +'<section><div class="secT" style="text-align:center"><h2>Six métiers, une seule équipe</h2></div><div class="metiers">'+metiers+'</div></section>'
+    +'<section><div class="secT" style="text-align:center"><h2>Nos formules</h2><p>Un prix fixe par mois, sans devis ni surprise.</p></div><div class="formules">'+cardsF+'</div></section>'
+    +'<section id="souscrire"><div class="secT" style="text-align:center"><h2>Souscrire ou demander une info</h2><p>Créez votre demande : nous vous recontactons pour finaliser.</p></div>'
+    +'<div class="panelForm">'
+    +'<div class="champ"><label>Nom et prénoms</label><input id="sNom" placeholder="Konan Yao"></div>'
+    +'<div class="duo"><div class="champ"><label>Téléphone</label><input id="sTel" placeholder="07 00 00 00 00"></div>'
+    +'<div class="champ"><label>Quartier</label><input id="sQuartier" placeholder="Cocody, Riviera…"></div></div>'
+    +'<div class="champ"><label>Formule souhaitée</label><select id="sFormule">'+Object.keys(f).map(function(n){return '<option'+(n==='Confort'?' selected':'')+'>'+n+'</option>';}).join('')+'</select></div>'
+    +'<div class="champ"><label>Votre équipement / besoin (facultatif)</label><textarea id="sMsg" placeholder="Ex. 3 climatiseurs, un chauffe-eau…"></textarea></div>'
+    +'<button class="btn primaire" style="width:100%;justify-content:center" onclick="souscrire()">Envoyer ma demande</button>'
+    +'<p style="text-align:center;font-size:12.5px;color:var(--muted);margin-top:12px">Déjà client ? <a href="#" onclick="openAuth();return false">Se connecter à mon espace</a></p>'
+    +'</div></section></div>';
+}
+function choisir(n){ var s=$('sFormule'); if(s){s.value=n;} scrollTo(0,$('souscrire').offsetTop-70); }
+async function souscrire(){
+  var nom=$('sNom').value.trim(), tel=$('sTel').value.trim();
+  if(!nom||!tel)return toast('Nom et téléphone requis.',true);
+  try{
+    var j=await api('/api/souscrire',{nom:nom,tel:tel,quartier:$('sQuartier').value,formule:$('sFormule').value,message:$('sMsg').value});
+    $('app').querySelector('#souscrire .panelForm').innerHTML='<div style="text-align:center;padding:16px"><div style="font-size:40px">✓</div><h3 style="color:var(--ok);margin:8px 0">Demande envoyée !</h3><p style="color:var(--muted)">Nous vous recontactons rapidement. Vous pouvez aussi nous écrire sur WhatsApp.</p><a class="btn ok" style="margin-top:12px" href="'+j.wa+'" target="_blank">Continuer sur WhatsApp</a></div>';
+  }catch(e){toast(e.message,true);}
+}
+
+/* ========== ABONNÉ ========== */
+async function renderAbonne(){
+  $('app').innerHTML='<div class="wrap"><p style="padding:30px 0;color:var(--muted)">Chargement…</p></div>';
+  var j=await api('/api/abonne/moi');
+  var ab=j.abonne;
+  if(!ab){ $('app').innerHTML='<div class="wrap"><section><div class="empty">Aucun contrat n\'est encore rattaché à votre compte.<br>Contactez ESBAT pour finaliser votre souscription.</div></section></div>'; return; }
+  var inters=(j.interventions||[]).map(function(i){return '<tr><td>'+new Date(i.dateDemande||i.createdAt).toLocaleDateString('fr-FR')+'</td><td>'+escH(i.metier)+'</td><td>'+escH(i.description||'')+'</td><td><span class="badge b-'+i.statut+'">'+statutLabel(i.statut)+'</span></td></tr>';}).join('')
+    || '<tr><td colspan="4" style="color:var(--muted)">Aucune intervention pour l\'instant.</td></tr>';
+  $('app').innerHTML='<div class="wrap">'
+    +'<section><div class="secT"><h2>Mon contrat</h2></div><div class="cards">'
+    +statCard('Formule',ab.formule,'','good')
+    +statCard('Cotisation',fmt(ab.prix),'par mois','')
+    +statCard('Statut',statutLabel(ab.statut),'','')
+    +statCard('Quartier',ab.quartier||'—','','')
+    +'</div></section>'
+    +'<section><div class="secT" style="display:flex;justify-content:space-between;align-items:center"><div><h2>Mes interventions</h2></div><button class="btn primaire sm" onclick="openDemande()">Demander une intervention</button></div>'
+    +'<table class="tbl"><thead><tr><th>Date</th><th>Métier</th><th>Description</th><th>Statut</th></tr></thead><tbody>'+inters+'</tbody></table></section></div>';
+}
+function openDemande(){
+  openModal('Demander une intervention',
+    '<div class="champ"><label>Métier concerné</label><select id="dMetier">'+S.metiers.map(function(m){return '<option>'+m+'</option>';}).join('')+'</select></div>'
+    +'<div class="champ"><label>Urgence</label><select id="dPrio"><option value="courante">Courante</option><option value="urgence">Urgence</option></select></div>'
+    +'<div class="champ"><label>Décrivez le problème</label><textarea id="dDesc" placeholder="Ex. le climatiseur du salon ne refroidit plus depuis hier"></textarea></div>'
+    +'<button class="btn primaire" style="width:100%;justify-content:center" onclick="envoyerDemande()">Envoyer la demande</button>');
+}
+async function envoyerDemande(){
+  try{ await api('/api/abonne/intervention',{metier:$('dMetier').value,priorite:$('dPrio').value,description:$('dDesc').value}); closeModal(); toast('Demande envoyée ✓'); renderAbonne(); }
+  catch(e){toast(e.message,true);}
+}
+
+/* ========== TECHNICIEN ========== */
+async function renderTech(){
+  $('app').innerHTML='<div class="wrap"><p style="padding:30px 0;color:var(--muted)">Chargement…</p></div>';
+  var j=await api('/api/interventions'); var list=j.interventions||[];
+  var actives=list.filter(function(i){return ['planifie','en_cours','demande'].includes(i.statut);});
+  var rows=actives.map(function(i){
+    var act=i.statut==='en_cours'
+      ? '<button class="btn ok sm" onclick="techStatut(\''+i.id+'\',\'termine\')">Terminer</button> <button class="btn sm" onclick="sortieStock(\''+i.id+'\')">Sortie pièce</button>'
+      : '<button class="btn primaire sm" onclick="techStatut(\''+i.id+'\',\'en_cours\')">Démarrer</button>';
+    return '<tr><td><b>'+escH(i.abonneNom)+'</b><br><span style="color:var(--muted);font-size:12px">'+escH(i.quartier||'')+'</span></td><td>'+escH(i.metier)+'<br><span style="color:var(--muted);font-size:12px">'+escH(i.description||'')+'</span></td><td>'+(i.priorite==='urgence'?'<span class="badge b-haute">Urgence</span>':'<span class="badge b-basse">Courante</span>')+'</td><td><span class="badge b-'+i.statut+'">'+statutLabel(i.statut)+'</span></td><td>'+act+'</td></tr>';
+  }).join('') || '<tr><td colspan="5" class="empty" style="border:none">Aucune intervention assignée pour le moment.</td></tr>';
+  $('app').innerHTML='<div class="wrap"><section><div class="secT"><h2>Ma tournée</h2><p>Interventions qui vous sont assignées.</p></div>'
+    +'<table class="tbl"><thead><tr><th>Abonné</th><th>Intervention</th><th>Priorité</th><th>Statut</th><th>Action</th></tr></thead><tbody>'+rows+'</tbody></table></section></div>';
+}
+async function techStatut(id,st){ try{await api('/api/interventions',{id:id,statut:st});toast('Mis à jour ✓');renderTech();}catch(e){toast(e.message,true);} }
+async function sortieStock(interId){
+  var j=await api('/api/stock'); var opts=j.stock.map(function(r){return '<option value="'+r.id+'">'+escH(r.ref+' · '+r.nom)+' ('+r.qte+')</option>';}).join('');
+  openModal('Sortie de pièce',
+    '<div class="champ"><label>Référence</label><select id="moRef">'+opts+'</select></div>'
+    +'<div class="champ"><label>Quantité</label><input id="moQte" type="number" value="1" min="1"></div>'
+    +'<button class="btn primaire" style="width:100%;justify-content:center" onclick="doSortie(\''+interId+'\')">Enregistrer la sortie</button>');
+}
+async function doSortie(interId){
+  try{await api('/api/stock/mouvement',{refId:$('moRef').value,type:'sortie',qte:$('moQte').value,interventionId:interId,motif:'Intervention '+interId});closeModal();toast('Sortie enregistrée ✓');}
+  catch(e){toast(e.message,true);}
+}
+
+/* ========== PILOTE ========== */
+var PILOTE_TABS=[['dashboard','Tableau de bord'],['abonnes','Abonnés'],['interventions','Interventions'],['encaissements','Encaissements'],['techniciens','Techniciens'],['magasin','Magasin'],['indicateurs','Indicateurs']];
+function renderPilote(){
+  var tabs=PILOTE_TABS.map(function(t){return '<button class="tab'+(S.tab===t[0]?' on':'')+'" onclick="setTab(\''+t[0]+'\')">'+t[1]+'</button>';}).join('');
+  $('app').innerHTML='<div class="wrap"><div class="tabs">'+tabs+'</div><div id="tabBody"><p style="color:var(--muted)">Chargement…</p></div></div>';
+  renderTab();
+}
+function setTab(t){S.tab=t;renderPilote();}
+async function renderTab(){
+  try{
+    if(S.tab==='dashboard')return tabDashboard();
+    if(S.tab==='abonnes')return tabAbonnes();
+    if(S.tab==='interventions')return tabInterventions();
+    if(S.tab==='encaissements')return tabEncaissements();
+    if(S.tab==='techniciens')return tabTechniciens();
+    if(S.tab==='magasin')return tabMagasin();
+    if(S.tab==='indicateurs')return tabIndicateurs();
+  }catch(e){ $('tabBody').innerHTML='<div class="empty">'+escH(e.message)+'</div>'; }
+}
+function statCard(k,v,sub,cls){return '<div class="card stat '+(cls||'')+'"><div class="k">'+escH(k)+'</div><div class="v">'+v+'</div>'+(sub?'<div class="sub">'+escH(sub)+'</div>':'')+'</div>';}
+function statutLabel(s){return {demande:'Demandé',planifie:'Planifié',en_cours:'En cours',termine:'Terminé',annule:'Annulé',actif:'Actif',suspendu:'Suspendu',resilie:'Résilié'}[s]||s;}
+
+async function tabDashboard(){
+  var j=await api('/api/dashboard'); var ind=await api('/api/indicateurs');
+  var items=(j.aTraiter||[]).map(function(a){return '<tr><td><span class="badge b-'+a.gravite+'">'+(a.gravite==='haute'?'Urgent':a.gravite==='moyenne'?'À faire':'Info')+'</span></td><td>'+escH(a.texte)+'</td></tr>';}).join('')
+    || '<tr><td colspan="2" class="empty" style="border:none">Rien à traiter — tout est à jour ✓</td></tr>';
+  $('tabBody').innerHTML='<div class="cards" style="margin-bottom:22px">'
+    +statCard('Abonnés actifs',ind.abonnesActifs,'seuil rentabilité : 336','good')
+    +statCard('Revenu mensuel (MRR)',fmt(ind.mrr),'','')
+    +statCard('Interventions en cours',ind.interventionsEnCours,'','')
+    +statCard('Alertes à traiter',(j.aTraiter||[]).length,'',(j.aTraiter||[]).length?'alert':'good')
+    +'</div>'
+    +'<div class="secT"><h2>À traiter ce matin</h2><p>Les points qui demandent une action, par priorité.</p></div>'
+    +'<table class="tbl"><thead><tr><th style="width:120px">Priorité</th><th>Point</th></tr></thead><tbody>'+items+'</tbody></table>';
+}
+
+async function tabAbonnes(){
+  var j=await api('/api/abonnes'); var list=(j.abonnes||[]).sort(function(a,b){return b.createdAt-a.createdAt;});
+  var rows=list.map(function(a){return '<tr><td><b>'+escH(a.nom)+'</b></td><td>'+escH(a.tel)+'</td><td>'+escH(a.quartier||'')+'</td><td>'+escH(a.formule)+'</td><td>'+fmt(a.prix)+'</td><td><span class="badge b-'+a.statut+'">'+statutLabel(a.statut)+'</span></td><td><button class="btn sm" onclick=\'editAbonne('+JSON.stringify(a).replace(/'/g,"&#39;")+')\'>Modifier</button></td></tr>';}).join('')
+    || '<tr><td colspan="7" class="empty" style="border:none">Aucun abonné.</td></tr>';
+  $('tabBody').innerHTML='<div class="secT" style="display:flex;justify-content:space-between;align-items:center"><div><h2>Abonnés & contrats</h2><p>'+list.length+' au total · '+list.filter(function(a){return a.statut==='actif';}).length+' actifs</p></div><button class="btn primaire sm" onclick="editAbonne(null)">+ Nouvel abonné</button></div>'
+    +'<table class="tbl"><thead><tr><th>Nom</th><th>Tél</th><th>Quartier</th><th>Formule</th><th>Cotis.</th><th>Statut</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+function editAbonne(a){
+  a=a||{};
+  openModal(a.id?'Modifier l\'abonné':'Nouvel abonné',
+    '<div class="champ"><label>Nom et prénoms</label><input id="eaNom" value="'+escH(a.nom||'')+'"></div>'
+    +'<div class="duo"><div class="champ"><label>Téléphone</label><input id="eaTel" value="'+escH(a.tel||'')+'"></div>'
+    +'<div class="champ"><label>Quartier</label><input id="eaQuartier" value="'+escH(a.quartier||'')+'"></div></div>'
+    +'<div class="duo"><div class="champ"><label>Formule</label><select id="eaFormule">'+Object.keys(S.formules).map(function(n){return '<option'+(a.formule===n?' selected':'')+'>'+n+'</option>';}).join('')+'</select></div>'
+    +'<div class="champ"><label>Statut</label><select id="eaStatut">'+['demande','actif','suspendu','resilie'].map(function(s){return '<option value="'+s+'"'+(a.statut===s?' selected':'')+'>'+statutLabel(s)+'</option>';}).join('')+'</select></div></div>'
+    +'<button class="btn primaire" style="width:100%;justify-content:center" onclick="saveAbonne(\''+(a.id||'')+'\')">Enregistrer</button>');
+}
+async function saveAbonne(id){
+  try{await api('/api/abonnes',{id:id||undefined,nom:$('eaNom').value,tel:$('eaTel').value,quartier:$('eaQuartier').value,formule:$('eaFormule').value,statut:$('eaStatut').value});closeModal();toast('Enregistré ✓');renderTab();}
+  catch(e){toast(e.message,true);}
+}
+
+async function tabInterventions(){
+  var j=await api('/api/interventions'); var list=j.interventions||[];
+  var tj=await api('/api/techniciens'); var techs=tj.techniciens||[];
+  var rows=list.map(function(i){
+    var techName=(techs.find(function(t){return t.id===i.technicienId;})||{}).nom||'—';
+    return '<tr><td>'+new Date(i.dateDemande||i.createdAt).toLocaleDateString('fr-FR')+'</td><td><b>'+escH(i.abonneNom)+'</b><br><span style="color:var(--muted);font-size:12px">'+escH(i.quartier||'')+'</span></td><td>'+escH(i.metier)+(i.type==='preventive'?' <span class="badge b-basse">préventif</span>':'')+'</td><td>'+(i.priorite==='urgence'?'<span class="badge b-haute">Urgence</span>':'Courante')+'</td><td>'+escH(techName)+'</td><td><span class="badge b-'+i.statut+'">'+statutLabel(i.statut)+'</span></td><td><button class="btn sm" onclick=\'editInter('+JSON.stringify(i).replace(/'/g,"&#39;")+')\'>Gérer</button></td></tr>';
+  }).join('') || '<tr><td colspan="7" class="empty" style="border:none">Aucune intervention.</td></tr>';
+  $('tabBody').innerHTML='<div class="secT" style="display:flex;justify-content:space-between;align-items:center"><div><h2>Interventions</h2></div><button class="btn primaire sm" onclick="newInter()">+ Nouvelle intervention</button></div>'
+    +'<table class="tbl"><thead><tr><th>Date</th><th>Abonné</th><th>Métier</th><th>Priorité</th><th>Technicien</th><th>Statut</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+async function newInter(){
+  var aj=await api('/api/abonnes'); var abs=(aj.abonnes||[]).filter(function(a){return a.statut!=='resilie';});
+  var tj=await api('/api/techniciens');
+  openModal('Nouvelle intervention',
+    '<div class="champ"><label>Abonné</label><select id="eiAbonne">'+abs.map(function(a){return '<option value="'+a.id+'">'+escH(a.nom+' — '+(a.quartier||''))+'</option>';}).join('')+'</select></div>'
+    +interFields({},tj.techniciens||[])
+    +'<button class="btn primaire" style="width:100%;justify-content:center" onclick="saveInter(\'\')">Créer</button>');
+}
+function editInter(i){
+  api('/api/techniciens').then(function(tj){
+    openModal('Gérer l\'intervention',
+      '<p style="color:var(--muted);font-size:13px;margin-bottom:12px"><b>'+escH(i.abonneNom)+'</b> · '+escH(i.quartier||'')+'</p>'
+      +interFields(i,tj.techniciens||[])
+      +'<button class="btn primaire" style="width:100%;justify-content:center" onclick="saveInter(\''+i.id+'\')">Enregistrer</button>');
+  });
+}
+function interFields(i,techs){
+  return '<div class="duo"><div class="champ"><label>Métier</label><select id="eiMetier">'+S.metiers.map(function(m){return '<option'+(i.metier===m?' selected':'')+'>'+m+'</option>';}).join('')+'</select></div>'
+    +'<div class="champ"><label>Type</label><select id="eiType"><option value="curative"'+(i.type==='curative'?' selected':'')+'>Curative</option><option value="preventive"'+(i.type==='preventive'?' selected':'')+'>Préventive</option></select></div></div>'
+    +'<div class="duo"><div class="champ"><label>Priorité</label><select id="eiPrio"><option value="courante"'+(i.priorite==='courante'?' selected':'')+'>Courante</option><option value="urgence"'+(i.priorite==='urgence'?' selected':'')+'>Urgence</option></select></div>'
+    +'<div class="champ"><label>Statut</label><select id="eiStatut">'+['demande','planifie','en_cours','termine','annule'].map(function(s){return '<option value="'+s+'"'+(i.statut===s?' selected':'')+'>'+statutLabel(s)+'</option>';}).join('')+'</select></div></div>'
+    +'<div class="champ"><label>Technicien assigné</label><select id="eiTech"><option value="">— non assigné —</option>'+techs.map(function(t){return '<option value="'+t.id+'"'+(i.technicienId===t.id?' selected':'')+'>'+escH(t.nom)+'</option>';}).join('')+'</select></div>'
+    +'<div class="champ"><label>Description</label><textarea id="eiDesc">'+escH(i.description||'')+'</textarea></div>';
+}
+async function saveInter(id){
+  var body={id:id||undefined,metier:$('eiMetier').value,type:$('eiType').value,priorite:$('eiPrio').value,statut:$('eiStatut').value,technicienId:$('eiTech').value,description:$('eiDesc').value};
+  if($('eiAbonne'))body.abonneId=$('eiAbonne').value;
+  try{await api('/api/interventions',body);closeModal();toast('Enregistré ✓');renderTab();}catch(e){toast(e.message,true);}
+}
+
+async function tabEncaissements(){
+  var j=await api('/api/encaissements'); var list=j.encaissements||[];
+  var aj=await api('/api/abonnes'); var abs=aj.abonnes||[];
+  var total=list.reduce(function(s,e){return s+e.montant;},0);
+  var rows=list.slice(0,100).map(function(e){var a=abs.find(function(x){return x.id===e.abonneId;});return '<tr><td>'+new Date(e.date).toLocaleDateString('fr-FR')+'</td><td>'+escH(a?a.nom:'—')+'</td><td>'+(e.type==='abonnement'?'Abonnement':'Pièce')+'</td><td>'+({wave:'Wave',espece:'Espèces',prelevement:'Prélèvement'}[e.methode]||e.methode)+'</td><td style="text-align:right;font-family:var(--mono)">'+fmt(e.montant)+'</td></tr>';}).join('')
+    || '<tr><td colspan="5" class="empty" style="border:none">Aucun encaissement.</td></tr>';
+  $('tabBody').innerHTML='<div class="cards" style="margin-bottom:20px">'+statCard('Total encaissé',fmt(total),'','good')+statCard('Mouvements',list.length,'','')+'</div>'
+    +'<div class="secT" style="display:flex;justify-content:space-between;align-items:center"><div><h2>Encaissements</h2></div><button class="btn primaire sm" onclick="newEncais()">+ Enregistrer un encaissement</button></div>'
+    +'<table class="tbl"><thead><tr><th>Date</th><th>Abonné</th><th>Type</th><th>Méthode</th><th style="text-align:right">Montant</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+async function newEncais(){
+  var aj=await api('/api/abonnes'); var abs=(aj.abonnes||[]);
+  openModal('Enregistrer un encaissement',
+    '<div class="champ"><label>Abonné</label><select id="enAb"><option value="">— aucun —</option>'+abs.map(function(a){return '<option value="'+a.id+'">'+escH(a.nom)+'</option>';}).join('')+'</select></div>'
+    +'<div class="duo"><div class="champ"><label>Montant (F)</label><input id="enMontant" type="number" placeholder="29500"></div>'
+    +'<div class="champ"><label>Type</label><select id="enType"><option value="abonnement">Abonnement</option><option value="piece">Pièce</option></select></div></div>'
+    +'<div class="champ"><label>Méthode</label><select id="enMethode"><option value="wave">Wave</option><option value="espece">Espèces</option><option value="prelevement">Prélèvement</option></select></div>'
+    +'<button class="btn primaire" style="width:100%;justify-content:center" onclick="saveEncais()">Enregistrer</button>');
+}
+async function saveEncais(){
+  try{await api('/api/encaissements',{abonneId:$('enAb').value,montant:$('enMontant').value,type:$('enType').value,methode:$('enMethode').value});closeModal();toast('Encaissement enregistré ✓');renderTab();}
+  catch(e){toast(e.message,true);}
+}
+
+async function tabTechniciens(){
+  var j=await api('/api/techniciens'); var list=j.techniciens||[];
+  var rows=list.map(function(t){return '<tr><td><b>'+escH(t.nom)+'</b></td><td>'+escH((t.metiers||[]).join(', '))+'</td><td>'+escH(t.secteur||'')+'</td><td>'+(t.actif!==false?'<span class="badge b-actif">Actif</span>':'<span class="badge b-suspendu">Inactif</span>')+'</td><td><button class="btn sm" onclick=\'editTech('+JSON.stringify(t).replace(/'/g,"&#39;")+')\'>Modifier</button></td></tr>';}).join('')
+    || '<tr><td colspan="5" class="empty" style="border:none">Aucun technicien.</td></tr>';
+  $('tabBody').innerHTML='<div class="secT" style="display:flex;justify-content:space-between;align-items:center"><div><h2>Techniciens</h2></div><button class="btn primaire sm" onclick="editTech(null)">+ Nouveau technicien</button></div>'
+    +'<table class="tbl"><thead><tr><th>Nom</th><th>Métiers</th><th>Secteur</th><th>Statut</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+function editTech(t){
+  t=t||{};
+  var metiersChk=S.metiers.map(function(m){var on=(t.metiers||[]).includes(m);return '<label style="display:inline-flex;align-items:center;gap:5px;font-size:13px;margin-right:12px;font-weight:500;text-transform:none;letter-spacing:0"><input type="checkbox" class="etMetier" value="'+m+'"'+(on?' checked':'')+'> '+m+'</label>';}).join('');
+  openModal(t.id?'Modifier le technicien':'Nouveau technicien',
+    '<div class="champ"><label>Nom</label><input id="etNom" value="'+escH(t.nom||'')+'"></div>'
+    +'<div class="champ"><label>Métiers</label><div>'+metiersChk+'</div></div>'
+    +'<div class="duo"><div class="champ"><label>Secteur</label><input id="etSecteur" value="'+escH(t.secteur||'')+'" placeholder="Cocody / Riviera"></div>'
+    +'<div class="champ"><label>Actif</label><select id="etActif"><option value="1"'+(t.actif!==false?' selected':'')+'>Oui</option><option value="0"'+(t.actif===false?' selected':'')+'>Non</option></select></div></div>'
+    +'<button class="btn primaire" style="width:100%;justify-content:center" onclick="saveTech(\''+(t.id||'')+'\')">Enregistrer</button>');
+}
+async function saveTech(id){
+  var metiers=Array.prototype.slice.call(document.querySelectorAll('.etMetier:checked')).map(function(c){return c.value;});
+  try{await api('/api/techniciens',{id:id||undefined,nom:$('etNom').value,metiers:metiers,secteur:$('etSecteur').value,actif:$('etActif').value==='1'});closeModal();toast('Enregistré ✓');renderTab();}
+  catch(e){toast(e.message,true);}
+}
+
+async function tabMagasin(){
+  var j=await api('/api/stock'); var list=j.stock||[];
+  var cats={'sac':'Sac standard','clim-froid':'Caisse clim-froid','plomberie':'Caisse plomberie','menuiserie':'Caisse menuiserie'};
+  var rows=list.map(function(r){var bas=(r.qte||0)<=(r.seuil||0);return '<tr'+(bas?' style="background:var(--warn-doux)"':'')+'><td><span style="font-family:var(--mono);font-size:12px;color:var(--muted)">'+escH(r.ref)+'</span><br><b>'+escH(r.nom)+'</b></td><td>'+escH(cats[r.categorie]||r.categorie)+'</td><td style="text-align:center;font-family:var(--mono);font-weight:600'+(bas?';color:var(--warn)':'')+'">'+(r.qte||0)+'</td><td style="text-align:center;color:var(--muted)">'+r.seuil+'</td><td style="text-align:right;font-family:var(--mono)">'+fmt((r.qte||0)*(r.prixUnitaire||0))+'</td><td><button class="btn sm" onclick="mouvement(\''+r.id+'\',\'entree\',\''+escH(r.nom)+'\')">+ Entrée</button> <button class="btn sm" onclick="mouvement(\''+r.id+'\',\'sortie\',\''+escH(r.nom)+'\')">− Sortie</button></td></tr>';}).join('');
+  var valeur=list.reduce(function(s,r){return s+(r.qte||0)*(r.prixUnitaire||0);},0);
+  var bas=list.filter(function(r){return (r.qte||0)<=(r.seuil||0);}).length;
+  $('tabBody').innerHTML='<div class="cards" style="margin-bottom:20px">'+statCard('Valeur du stock',fmt(valeur),'à garder < 2% du CA','')+statCard('Références sous seuil',bas,'',(bas?'alert':'good'))+statCard('Références suivies',list.length,'','')+'</div>'
+    +'<div class="secT"><h2>Magasin — stock de pièces</h2><p>30 références couvrant 80% des interventions. Le technicien consomme, le régulateur réapprovisionne.</p></div>'
+    +'<table class="tbl"><thead><tr><th>Référence</th><th>Caisse</th><th style="text-align:center">Stock</th><th style="text-align:center">Seuil</th><th style="text-align:right">Valeur</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+function mouvement(refId,type,nom){
+  openModal((type==='entree'?'Entrée — ':'Sortie — ')+nom,
+    '<div class="champ"><label>Quantité</label><input id="moQte" type="number" value="1" min="1"></div>'
+    +'<div class="champ"><label>Motif</label><input id="moMotif" placeholder="'+(type==='entree'?'N° bon de livraison':'Réf. intervention / abonné')+'"></div>'
+    +'<button class="btn '+(type==='entree'?'ok':'primaire')+'" style="width:100%;justify-content:center" onclick="doMouvement(\''+refId+'\',\''+type+'\')">Enregistrer</button>');
+}
+async function doMouvement(refId,type){
+  try{await api('/api/stock/mouvement',{refId:refId,type:type,qte:$('moQte').value,motif:$('moMotif').value});closeModal();toast('Mouvement enregistré ✓');renderTab();}
+  catch(e){toast(e.message,true);}
+}
+
+async function tabIndicateurs(){
+  var i=await api('/api/indicateurs');
+  function pct(v){return v+'<small> %</small>';}
+  $('tabBody').innerHTML='<div class="secT"><h2>Indicateurs de pilotage</h2><p>Les repères du système de production, pour le reporting investisseurs.</p></div>'
+    +'<div class="cards">'
+    +statCard('Abonnés actifs',i.abonnesActifs,'seuil : 336 ('+i.progressionSeuil+'%)',i.abonnesActifs>=336?'good':'')
+    +statCard('MRR',fmt(i.mrr),'revenu mensuel récurrent','')
+    +statCard('CA annualisé',fmt(i.caAnnuel),'','')
+    +statCard('Encaissé ce mois',fmt(i.encaisMois),'','')
+    +statCard('Délais tenus',pct(i.tauxDelaiTenu),'cible : 100%',i.tauxDelaiTenu>=90?'good':'alert')
+    +statCard('Valeur stock',fmt(i.valeurStock),i.partStockCA+'% du CA (max 2%)',i.partStockCA<=2?'good':'bad')
+    +statCard('Rotation stock',i.rotation+'<small> /an</small>','cible : ≥ 6',i.rotation>=6?'good':'alert')
+    +statCard('Réfs sous seuil',i.refsSousSeuil,'',(i.refsSousSeuil?'alert':'good'))
+    +statCard('Interventions',i.interventionsTotal,i.interventionsEnCours+' en cours','')
+    +'</div>';
+}
+
+/* ---------- modal ---------- */
+function openModal(title,html){$('modalTitle').textContent=title.replace(/\\\\/g,'');$('modalBody').innerHTML=html;$('modalOv').classList.add('on');}
+function closeModal(){$('modalOv').classList.remove('on');}
+$('modalOv').addEventListener('click',function(e){if(e.target===this)closeModal();});
+$('authOv').addEventListener('click',function(e){if(e.target===this)closeAuth();});
+
+/* ---------- init ---------- */
+(async function(){
+  try{var h=await api('/api/health');$('statut').className='statut'+(h.db?'':' off');$('statutT').textContent=h.db?'En ligne · base partagée':'Local (base non configurée)';}catch(e){$('statut').className='statut off';$('statutT').textContent='Hors ligne';}
+  try{var f=await api('/api/formules');S.formules=f.formules;S.metiers=f.metiers;S.wa=f.wa;}catch(e){}
+  try{var me=await api('/api/auth/me');S.user=me.user;}catch(e){}
+  renderHeader(); route();
+})();
+</script>
+</body>
+</html>

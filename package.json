@@ -1,0 +1,8 @@
+{
+  "name": "esbat-pilote",
+  "version": "1.0.0",
+  "description": "ESBAT ASSISTANCE — Le Pilote (gestion) + espaces public/abonné/technicien",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
