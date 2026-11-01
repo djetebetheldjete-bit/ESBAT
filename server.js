@@ -20,6 +20,8 @@ const SUPABASE_KEY = process.env.SUPABASE_KEY || "";
 const USE_DB = !!(SUPABASE_URL && SUPABASE_KEY);
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "admin@esbat.ci")
   .split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+const GESTION_EMAILS = (process.env.GESTIONNAIRE_EMAILS || "")
+  .split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
 const SESSION_COOKIE = "esbat_session";
 const WA_NUMBER = process.env.WA_NUMBER || "2250747109292";
 
@@ -88,10 +90,12 @@ function checkPass(pw, stored) { try { const [salt, h] = String(stored).split(":
 function normEmail(e) { return String(e || "").trim().toLowerCase(); }
 function isAdmin(u) { return !!u && (u.role === "admin" || ADMIN_EMAILS.includes(normEmail(u.email))); }
 function isStaff(u) { return !!u && (isAdmin(u) || u.role === "regulateur"); }
+// gestionnaire des techniciens : reçoit les demandes, appelle les techniciens
+function isDispatch(u) { return !!u && (isStaff(u) || u.role === "gestionnaire" || GESTION_EMAILS.includes(normEmail(u.email))); }
 function isTech(u) { return !!u && u.role === "technicien"; }
 
 async function userByEmail(email) { const all = await storeAll("users"); return all.find(u => normEmail(u.email) === normEmail(email)) || null; }
-function publicUser(u) { return u ? { id: u.id, email: u.email, name: u.name, role: isAdmin(u) ? "admin" : u.role, phone: u.phone || null, abonneId: u.abonneId || null, technicienId: u.technicienId || null } : null; }
+function publicUser(u) { return u ? { id: u.id, email: u.email, name: u.name, role: isAdmin(u) ? "admin" : (GESTION_EMAILS.includes(normEmail(u.email)) && u.role === "abonne" ? "gestionnaire" : u.role), phone: u.phone || null, abonneId: u.abonneId || null, technicienId: u.technicienId || null } : null; }
 
 function parseCookies(req) { const h = req.headers.cookie || ""; const o = {}; h.split(";").forEach(p => { const i = p.indexOf("="); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); }); return o; }
 async function currentUser(req) {
@@ -129,6 +133,7 @@ const FORMULES = {
   "Confort": { prix: 29500, preventif: "1 visite / mois", curatif: 4 },
   "Prestige": { prix: 53000, preventif: "1 visite / mois (multi-équipements)", curatif: 8 }
 };
+const METHODES = ["wave", "mtn", "moov", "orange", "bancaire", "espece", "prelevement"];
 const METIERS = ["Climatisation", "Froid", "Électricité", "Plomberie", "Menuiserie", "Peinture"];
 // 30 références : sac standard (12) + clim-froid (8) + plomberie (6) + menuiserie (4)
 const STOCK_SEED = [
@@ -150,15 +155,14 @@ const STOCK_SEED = [
 ];
 
 async function ensureSeed() {
-  const settings = await storeGet("settings", "main");
-  if (settings && settings.seeded) return;
-  // stock
+  // idempotent : ne recrée que les références manquantes (utile si la base n'était pas prête au 1er démarrage)
+  const have = await storeAll("stock");
+  if (have.length >= STOCK_SEED.length) return;
   for (const [ref, nom, cat, qte, seuil, pu] of STOCK_SEED) {
     const id = "stk_" + ref;
     const existing = await storeGet("stock", id);
     if (!existing) await storeSet("stock", { id, ref, nom, categorie: cat, qte: 0, qteInit: qte, seuil, prixUnitaire: pu, createdAt: Date.now() });
   }
-  await storeSet("settings", { id: "main", seeded: true, createdAt: Date.now() });
 }
 
 // ============================================================
@@ -259,7 +263,8 @@ const server = http.createServer(async (req, res) => {
 
     // ---- Public : souscription ----
     if (m === "POST" && p === "/api/souscrire") return handleSouscrire(req, res);
-    if (m === "GET" && p === "/api/formules") return sendJson(res, 200, { formules: FORMULES, metiers: METIERS, wa: WA_NUMBER });
+    if (m === "GET" && p === "/api/formules") return sendJson(res, 200, { formules: FORMULES, metiers: METIERS, wa: WA_NUMBER, methodes: METHODES });
+    if (m === "POST" && p === "/api/demande") return handleDemandePublique(req, res);
 
     // ---- Abonné ----
     if (m === "GET" && p === "/api/abonne/moi") return handleAbonneMoi(req, res);
@@ -269,16 +274,26 @@ const server = http.createServer(async (req, res) => {
     if (m === "GET" && p === "/api/dashboard") return gate(req, res, isStaff, async () => sendJson(res, 200, await computeDashboard()));
     if (m === "GET" && p === "/api/indicateurs") return gate(req, res, isStaff, async () => sendJson(res, 200, await computeIndicateurs()));
 
-    if (m === "GET" && p === "/api/abonnes") return gate(req, res, isStaff, async () => sendJson(res, 200, { abonnes: await storeAll("abonnes") }));
+    if (m === "GET" && p === "/api/abonnes") return gate(req, res, isDispatch, async () => sendJson(res, 200, { abonnes: await storeAll("abonnes") }));
     if (m === "POST" && p === "/api/abonnes") return gate(req, res, isStaff, () => handleAbonneSave(req, res));
     if (m === "POST" && p === "/api/abonnes/delete") return gate(req, res, isAdmin, () => handleDel(req, res, "abonnes"));
 
-    if (m === "GET" && p === "/api/interventions") return gate(req, res, u => isStaff(u) || isTech(u), () => handleInterList(req, res));
-    if (m === "POST" && p === "/api/interventions") return gate(req, res, u => isStaff(u) || isTech(u), () => handleInterSave(req, res));
+    if (m === "GET" && p === "/api/interventions") return gate(req, res, u => isDispatch(u) || isTech(u), () => handleInterList(req, res));
+    if (m === "POST" && p === "/api/interventions") return gate(req, res, u => isDispatch(u) || isTech(u), () => handleInterSave(req, res));
     if (m === "POST" && p === "/api/interventions/delete") return gate(req, res, isAdmin, () => handleDel(req, res, "interventions"));
 
-    if (m === "GET" && p === "/api/techniciens") return gate(req, res, isStaff, async () => sendJson(res, 200, { techniciens: await storeAll("techniciens") }));
-    if (m === "POST" && p === "/api/techniciens") return gate(req, res, isStaff, () => handleTechSave(req, res));
+    if (m === "GET" && p === "/api/techniciens") return gate(req, res, isDispatch, async () => sendJson(res, 200, { techniciens: await storeAll("techniciens") }));
+    if (m === "POST" && p === "/api/techniciens") return gate(req, res, isDispatch, () => handleTechSave(req, res));
+
+    // ---- Régulation : demandes clients -> techniciens du métier ----
+    if (m === "GET" && p === "/api/dispatch") return gate(req, res, isDispatch, async () => sendJson(res, 200, await computeDispatch()));
+    if (m === "POST" && p === "/api/dispatch/contact") return gate(req, res, isDispatch, (u) => handleDispatchContact(req, res, u));
+    if (m === "POST" && p === "/api/dispatch/assigner") return gate(req, res, isDispatch, (u) => handleDispatchAssign(req, res, u));
+
+    // ---- Comptes du personnel (admin) ----
+    if (m === "GET" && p === "/api/users") return gate(req, res, isAdmin, async () => sendJson(res, 200, { users: (await storeAll("users")).map(publicUser) }));
+    if (m === "POST" && p === "/api/users") return gate(req, res, isAdmin, () => handleUserSave(req, res));
+    if (m === "POST" && p === "/api/users/delete") return gate(req, res, isAdmin, async () => { const b = await jsonBody(req); const t = await storeGet("users", b.id); if (t && !isAdmin(t)) await storeDel("users", b.id); sendJson(res, 200, { ok: true }); });
 
     if (m === "GET" && p === "/api/stock") return gate(req, res, u => isStaff(u) || isTech(u), async () => sendJson(res, 200, { stock: (await storeAll("stock")).sort((a, b) => a.ref < b.ref ? -1 : 1) }));
     if (m === "POST" && p === "/api/stock/mouvement") return gate(req, res, u => isStaff(u) || isTech(u), () => handleMouvement(req, res));
@@ -306,7 +321,8 @@ async function handleRegister(req, res) {
   const email = normEmail(b.email), name = String(b.name || "").trim(), pw = String(b.password || "");
   if (!email || !pw || pw.length < 5) return sendJson(res, 400, { error: "Email et mot de passe (5+ caractères) requis." });
   if (await userByEmail(email)) return sendJson(res, 409, { error: "Un compte existe déjà avec cet email." });
-  const role = ADMIN_EMAILS.includes(email) ? "admin" : (b.role && ["abonne", "technicien", "regulateur"].includes(b.role) ? b.role : "abonne");
+  // auto-inscription = abonné uniquement ; les comptes du personnel sont créés par l'admin (onglet Équipe)
+  const role = ADMIN_EMAILS.includes(email) ? "admin" : (GESTION_EMAILS.includes(email) ? "gestionnaire" : "abonne");
   const user = await storeSet("users", { id: crypto.randomUUID(), email, name: name || email, pass: hashPass(pw), role, phone: b.phone || null, createdAt: Date.now() });
   const token = crypto.randomBytes(24).toString("hex");
   await storeSet("sessions", { id: token, userId: user.id, at: Date.now() });
@@ -346,11 +362,135 @@ async function handleSouscrire(req, res) {
   sendJson(res, 200, { ok: true, abonneId: ab.id, wa: "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(texte) });
 }
 
+
+// ---- anti-abus léger (mémoire) ----
+const _rl = new Map();
+function rateOk(req, max, windowMs) {
+  const ip = String((req.headers["x-forwarded-for"] || req.socket.remoteAddress || "")).split(",")[0].trim();
+  const now = Date.now(); const arr = (_rl.get(ip) || []).filter(t => now - t < windowMs);
+  if (arr.length >= max) { _rl.set(ip, arr); return false; }
+  arr.push(now); _rl.set(ip, arr); return true;
+}
+function digits(s) { return String(s || "").replace(/\D/g, ""); }
+function samePhone(a, b) { const x = digits(a), y = digits(b); return x.length >= 8 && y.length >= 8 && x.slice(-8) === y.slice(-8); }
+
+// ---- Demande publique : le client clique sur le métier de son problème ----
+async function handleDemandePublique(req, res) {
+  if (!rateOk(req, 8, 10 * 60 * 1000)) return sendJson(res, 429, { error: "Trop de demandes. Réessayez dans quelques minutes." });
+  const b = await jsonBody(req);
+  const nom = String(b.nom || "").trim().slice(0, 80), tel = String(b.tel || "").trim().slice(0, 30);
+  if (!nom || digits(tel).length < 8) return sendJson(res, 400, { error: "Nom et numéro de téléphone valides requis." });
+  const metier = METIERS.includes(b.metier) ? b.metier : null;
+  if (!metier) return sendJson(res, 400, { error: "Choisissez le métier concerné." });
+  const abonnes = await storeAll("abonnes");
+  const ab = abonnes.find(a => samePhone(a.tel, tel)) || null;
+  const it = await storeSet("interventions", {
+    id: crypto.randomUUID(), abonneId: ab ? ab.id : null, type: "curative", metier,
+    description: String(b.description || "").slice(0, 600), priorite: b.priorite === "urgence" ? "urgence" : "courante",
+    statut: "demande", technicienId: null, secteur: null, source: "site", contacts: [],
+    contactNom: nom, contactTel: tel, contactQuartier: String(b.quartier || "").slice(0, 80),
+    dateDemande: Date.now(), datePlanifiee: null, dateDebut: null, dateFin: null, pieces: [], createdAt: Date.now()
+  });
+  const texte = `Bonjour ESBAT, j'ai un problème de ${metier}${b.priorite === "urgence" ? " (URGENT)" : ""}. ${String(b.description || "").slice(0, 200)} — ${nom}, ${tel}, ${b.quartier || ""}`;
+  sendJson(res, 200, { ok: true, id: it.id, abonne: !!ab, wa: "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(texte) });
+}
+
+// ---- Régulation ----
+function clientDe(i, abonnes) {
+  const a = i.abonneId ? abonnes.find(x => x.id === i.abonneId) : null;
+  return {
+    nom: a ? a.nom : (i.contactNom || "Client"), tel: a ? a.tel : (i.contactTel || ""),
+    quartier: a ? (a.quartier || i.contactQuartier || "") : (i.contactQuartier || ""),
+    formule: a ? a.formule : null, abonne: !!a
+  };
+}
+function secteurMatch(t, quartier) {
+  const q = String(quartier || "").toLowerCase(), s = String(t.secteur || "").toLowerCase();
+  if (!q || !s) return false;
+  return s.split(/[\/,;|-]+/).map(x => x.trim()).filter(x => x.length > 2).some(x => q.includes(x) || x.includes(q));
+}
+async function computeDispatch() {
+  const [inters, abonnes, techs] = await Promise.all([storeAll("interventions"), storeAll("abonnes"), storeAll("techniciens")]);
+  const ouvertes = inters.filter(i => ["demande", "planifie", "en_cours"].includes(i.statut));
+  const charge = {}; ouvertes.forEach(i => { if (i.technicienId) charge[i.technicienId] = (charge[i.technicienId] || 0) + 1; });
+  const tOut = techs.map(t => ({ id: t.id, nom: t.nom, tel: t.tel || "", metiers: t.metiers || [], secteur: t.secteur || "", actif: t.actif !== false, charge: charge[t.id] || 0 }));
+  const demandes = ouvertes.map(i => {
+    const c = clientDe(i, abonnes);
+    const sugg = tOut.filter(t => t.actif && t.metiers.includes(i.metier))
+      .map(t => Object.assign({}, t, { secteurOk: secteurMatch(t, c.quartier) }))
+      .sort((a, b) => (b.secteurOk - a.secteurOk) || (a.charge - b.charge) || (a.nom < b.nom ? -1 : 1));
+    return {
+      id: i.id, metier: i.metier, description: i.description || "", priorite: i.priorite || "courante", statut: i.statut,
+      type: i.type, source: i.source || "abonne", dateDemande: i.dateDemande || i.createdAt, technicienId: i.technicienId || null,
+      contacts: i.contacts || [], client: c, suggestions: sugg
+    };
+  }).sort((a, b) => ((b.priorite === "urgence") - (a.priorite === "urgence")) || (a.dateDemande - b.dateDemande));
+  const parMetier = {}; METIERS.forEach(m => { parMetier[m] = tOut.filter(t => t.actif && t.metiers.includes(m)); });
+  return { demandes, techniciens: tOut, parMetier, nouvelles: demandes.filter(d => d.statut === "demande" && !d.technicienId).length, ts: Date.now() };
+}
+async function handleDispatchContact(req, res, u) {
+  const b = await jsonBody(req);
+  const it = await storeGet("interventions", b.interventionId); const t = await storeGet("techniciens", b.technicienId);
+  if (!it || !t) return sendJson(res, 404, { error: "Introuvable." });
+  it.contacts = (it.contacts || []).concat([{ technicienId: t.id, technicienNom: t.nom, canal: b.canal === "whatsapp" ? "whatsapp" : "appel", par: u.name || u.email, at: Date.now() }]).slice(-20);
+  await storeSet("interventions", it);
+  sendJson(res, 200, { ok: true });
+}
+async function handleDispatchAssign(req, res, u) {
+  const b = await jsonBody(req);
+  const it = await storeGet("interventions", b.interventionId);
+  if (!it) return sendJson(res, 404, { error: "Intervention introuvable." });
+  if (!b.technicienId) { it.technicienId = null; if (it.statut === "planifie") it.statut = "demande"; }
+  else {
+    const t = await storeGet("techniciens", b.technicienId);
+    if (!t) return sendJson(res, 404, { error: "Technicien introuvable." });
+    it.technicienId = t.id; it.secteur = t.secteur || it.secteur || null;
+    if (it.statut === "demande") it.statut = "planifie";
+    it.assignePar = u.name || u.email; it.assigneAt = Date.now();
+  }
+  await storeSet("interventions", it);
+  sendJson(res, 200, { ok: true, intervention: it });
+}
+
+// ---- Comptes du personnel ----
+async function handleUserSave(req, res) {
+  const b = await jsonBody(req);
+  const role = ["gestionnaire", "regulateur", "technicien", "abonne"].includes(b.role) ? b.role : null;
+  let user = b.id ? await storeGet("users", b.id) : null;
+  if (!user) {
+    const email = normEmail(b.email), pw = String(b.password || "");
+    if (!email || pw.length < 5) return sendJson(res, 400, { error: "Email et mot de passe (5+ caractères) requis." });
+    if (!role) return sendJson(res, 400, { error: "Rôle invalide." });
+    if (await userByEmail(email)) return sendJson(res, 409, { error: "Un compte existe déjà avec cet email." });
+    user = { id: crypto.randomUUID(), email, createdAt: Date.now() };
+    user.pass = hashPass(pw);
+  } else if (b.password) {
+    if (String(b.password).length < 5) return sendJson(res, 400, { error: "Mot de passe trop court." });
+    user.pass = hashPass(b.password);
+  }
+  if (isAdmin(user) && b.id) return sendJson(res, 400, { error: "Compte administrateur non modifiable ici." });
+  if (b.name != null) user.name = String(b.name).trim() || user.email;
+  if (b.phone != null) user.phone = String(b.phone).trim() || null;
+  if (role) user.role = role;
+  if (user.role === "technicien") {
+    let tid = b.technicienId || user.technicienId || null;
+    if (!tid) {
+      const t = await storeSet("techniciens", { id: crypto.randomUUID(), nom: user.name || user.email, tel: user.phone || "", metiers: [], secteur: "", actif: true, createdAt: Date.now() });
+      tid = t.id;
+    }
+    user.technicienId = tid;
+  }
+  await storeSet("users", user);
+  sendJson(res, 200, { ok: true, user: publicUser(user) });
+}
+
 // ---- Abonné ----
 async function handleAbonneMoi(req, res) {
   const u = await currentUser(req); if (!u || u.role !== "abonne") return sendJson(res, 403, { error: "Réservé aux abonnés." });
   const ab = u.abonneId ? await storeGet("abonnes", u.abonneId) : null;
-  const inters = ab ? (await storeAll("interventions")).filter(i => i.abonneId === ab.id).sort((a, b) => b.createdAt - a.createdAt) : [];
+  const techs = await storeAll("techniciens");
+  const inters = ab ? (await storeAll("interventions")).filter(i => i.abonneId === ab.id).sort((a, b) => b.createdAt - a.createdAt)
+    .map(i => { const t = techs.find(x => x.id === i.technicienId); return Object.assign({}, i, { technicienNom: t ? t.nom : null, contacts: undefined }); }) : [];
   sendJson(res, 200, { abonne: ab, interventions: inters });
 }
 async function handleAbonneDemande(req, res) {
@@ -387,7 +527,7 @@ async function handleInterList(req, res) {
   if (isTech(u)) list = list.filter(i => i.technicienId === u.technicienId);
   // enrichir avec nom abonné
   const abonnes = await storeAll("abonnes");
-  list = list.map(i => { const a = abonnes.find(x => x.id === i.abonneId); return Object.assign({}, i, { abonneNom: a ? a.nom : "", abonneTel: a ? a.tel : "", quartier: a ? a.quartier : "" }); });
+  list = list.map(i => { const c = clientDe(i, abonnes); const out = Object.assign({}, i, { abonneNom: c.nom, abonneTel: c.tel, quartier: c.quartier }); if (isTech(u)) { out.contacts = undefined; } return out; });
   list.sort((a, b) => (b.dateDemande || b.createdAt) - (a.dateDemande || a.createdAt));
   sendJson(res, 200, { interventions: list });
 }
@@ -425,8 +565,9 @@ async function handleTechSave(req, res) {
   const b = await jsonBody(req);
   let t = b.id ? await storeGet("techniciens", b.id) : null;
   t = t || { id: crypto.randomUUID(), createdAt: Date.now() };
-  ["nom", "secteur"].forEach(k => { if (b[k] != null) t[k] = b[k]; });
-  if (Array.isArray(b.metiers)) t.metiers = b.metiers;
+  ["nom", "secteur"].forEach(k => { if (b[k] != null) t[k] = String(b[k]).slice(0, 120); });
+  if (b.tel != null) t.tel = String(b.tel).trim().slice(0, 30);
+  if (Array.isArray(b.metiers)) t.metiers = b.metiers.filter(m => METIERS.includes(m));
   if (b.actif != null) t.actif = !!b.actif;
   if (b.primeBase != null) t.primeBase = parseInt(b.primeBase, 10) || 0;
   await storeSet("techniciens", t);
@@ -457,7 +598,8 @@ async function handleEncaisSave(req, res) {
   const e = await storeSet("encaissements", {
     id: crypto.randomUUID(), abonneId: b.abonneId || null, montant,
     type: ["abonnement", "piece"].includes(b.type) ? b.type : "abonnement",
-    methode: ["wave", "espece", "prelevement"].includes(b.methode) ? b.methode : "wave",
+    methode: METHODES.includes(b.methode) ? b.methode : "wave",
+    reference: String(b.reference || "").slice(0, 60), numero: String(b.numero || "").slice(0, 30),
     periode: b.periode || moisCle(), date: Date.now(), par: u.name || u.email
   });
   sendJson(res, 200, { ok: true, encaissement: e });
