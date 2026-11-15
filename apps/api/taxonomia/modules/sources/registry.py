@@ -51,25 +51,25 @@ SOURCES: tuple[SourceInfo, ...] = (
         terms="Recherche sans compte ; téléchargements volumineux avec un compte GBIF ; débit non garanti "
               "(erreur 429). Licence propre à chaque jeu de données.",
         citation="GBIF.org ({year}). Citer le DOI de chaque téléchargement.",
-        phase=2, connected=False, credentials=("gbif_username", "gbif_password"),
+        phase=2, connected=True, credentials=("gbif_username", "gbif_password"),
     ),
     SourceInfo(
         key="ncbi", name="NCBI", provider="National Center for Biotechnology Information",
-        role="Séquences GenBank, taxonomie NCBI, comparaison BLAST.",
+        role="Séquences de référence GenBank (COI) et comparaison BLAST.",
         url="https://www.ncbi.nlm.nih.gov", docs_url="https://www.ncbi.nlm.nih.gov/books/NBK25497/",
         terms="3 requêtes par seconde sans clé, 10 avec une clé gratuite ; gros travaux la nuit ou le "
               "week-end. BLAST a ses propres règles d'usage.",
         citation="Citer chaque numéro d'accession GenBank utilisé.",
-        phase=2, connected=False, credentials=("ncbi_api_key",),
+        phase=2, connected=True, credentials=("ncbi_api_key",),
     ),
     SourceInfo(
         key="bold", name="BOLD", provider="Barcode of Life Data System (Université de Guelph)",
         role="Codes-barres ADN et regroupements BIN.",
         url="https://boldsystems.org", docs_url="https://boldsystems.org/?p=21743",
-        terms="API publique en trois étapes ; jusqu'à 1 000 000 de codes-barres par requête. Accès automatisé "
-              "au moteur d'identification v5 à vérifier.",
+        terms="API publique : résolution des termes, requête (jeton valable 24 h), téléchargement par lots de "
+              "1 000 ; 1 000 000 d'enregistrements par requête au plus. Pas de moteur d'identification dans l'API.",
         citation="Citer BOLD et les identifiants de processus (processid) utilisés.",
-        phase=2, connected=False,
+        phase=2, connected=True,
     ),
     SourceInfo(
         key="fathomnet", name="FathomNet", provider="MBARI",
@@ -78,7 +78,7 @@ SOURCES: tuple[SourceInfo, ...] = (
         terms="Licence choisie par chaque contributeur, par image et par annotation ; citation et usage "
               "conforme aux Objectifs de développement durable des Nations unies.",
         citation="Katija et al. (2022), FathomNet, Scientific Reports, et la licence de chaque image.",
-        phase=2, connected=False,
+        phase=2, connected=True,
     ),
 )
 

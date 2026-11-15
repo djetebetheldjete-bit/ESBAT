@@ -12,6 +12,8 @@ from sqlalchemy.orm import Session
 
 from taxonomia.core.db import get_db
 from taxonomia.modules.files.models import StoredFile
+from taxonomia.modules.genetics.models import ReferenceSequence
+from taxonomia.modules.observations.models import Observation, RadarCandidate
 from taxonomia.modules.runs.models import Run, RunStatus
 from taxonomia.modules.sources.router import source_status
 from taxonomia.modules.taxonomy.models import Occurrence, Taxon
@@ -20,7 +22,9 @@ router = APIRouter(prefix="/dashboard", tags=["tableau de bord"])
 
 GRID_DEGREES = 10
 WORMS_REFRESH_DAYS = 90  # conditions WoRMS : contenu redistribué mis à jour au moins 4 fois par an
-RUN_LABELS = {"worms.import": "Import WoRMS", "obis.occurrences": "Occurrences OBIS"}
+RUN_LABELS = {"worms.import": "Import WoRMS", "obis.occurrences": "Occurrences OBIS",
+              "gbif.occurrences": "Occurrences GBIF", "genetics.references": "Séquences de référence",
+              "multisense.analysis": "Analyse Multi-Sense", "difference.comparison": "Comparaison d'espèces"}
 
 
 def _planned(phase: int, module: str) -> dict:
@@ -35,6 +39,9 @@ def summary(db: Session = Depends(get_db)) -> dict:
         func.lower(Taxon.rank) == "species", func.lower(Taxon.status) == "accepted")) or 0
     n_occ = db.scalar(select(func.count(Occurrence.id))) or 0
     n_files = db.scalar(select(func.count(StoredFile.id))) or 0
+    n_radar = db.scalar(select(func.count(RadarCandidate.id))) or 0
+    n_obs = db.scalar(select(func.count(Observation.id))) or 0
+    n_seq = db.scalar(select(func.count(ReferenceSequence.id))) or 0
 
     cell = GRID_DEGREES
     gx = (func.floor(func.ST_X(Occurrence.geom) / cell) * cell).label("lon")
@@ -68,7 +75,8 @@ def summary(db: Session = Depends(get_db)) -> dict:
         "indicators": {
             "taxa": {"value": n_taxa}, "accepted_species": {"value": n_species},
             "occurrences": {"value": n_occ}, "files": {"value": n_files},
-            "candidates": _planned(2, "Unknown Life Radar"), "dossiers": _planned(3, "Evidence Vault"),
+            "candidates": {"value": n_radar}, "observations": {"value": n_obs},
+            "reference_sequences": {"value": n_seq}, "dossiers": _planned(3, "Evidence Vault"),
             "missions": _planned(4, "Ocean Mission Planner"), "samples": _planned(4, "TAXONOMIA DEEP"),
         },
         "distribution": {"cell_degrees": cell, "cells": [{"lon": float(x), "lat": float(y), "count": c}

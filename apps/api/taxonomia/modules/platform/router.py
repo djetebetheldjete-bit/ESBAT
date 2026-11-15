@@ -11,7 +11,7 @@ from taxonomia.core.provenance import LABELS_FR, DataNature, KnowledgeStatus, So
 
 router = APIRouter(prefix="/platform", tags=["plateforme"])
 
-CURRENT_PHASE = 1
+CURRENT_PHASE = 2
 
 
 class ModuleInfo(BaseModel):

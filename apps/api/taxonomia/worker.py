@@ -16,15 +16,20 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from taxonomia.core.db import SessionLocal
+from taxonomia.modules.genetics import references
+from taxonomia.modules.observations import multisense
 from taxonomia.modules.runs.models import Run, RunStatus
 from taxonomia.modules.runs.service import RunRecorder, execute_run
-from taxonomia.modules.taxonomy import obis, worms
+from taxonomia.modules.taxonomy import gbif, obis, worms
 
 log = logging.getLogger("taxonomia.worker")
 
 HANDLERS: dict[str, Callable[[Session, RunRecorder], dict]] = {
     "worms.import": worms.run_import,
     "obis.occurrences": obis.run_import,
+    "gbif.occurrences": gbif.run_import,
+    "genetics.references": references.run_import,
+    "multisense.analysis": multisense.run_analysis,
 }
 
 

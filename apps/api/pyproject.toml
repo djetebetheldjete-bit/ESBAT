@@ -19,6 +19,8 @@ dependencies = [
     "shapely>=2.0",
     "httpx>=0.27",
     "python-multipart>=0.0.9",
+    # Biopython : alignements et lecture des rapports BLAST (licence Biopython, de type BSD)
+    "biopython>=1.84",
 ]
 
 [project.optional-dependencies]

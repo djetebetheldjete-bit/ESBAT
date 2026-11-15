@@ -50,7 +50,13 @@ class Settings(BaseSettings):
     contact_email: str | None = None
     source_cache_hours: int = 24 * 7  # durée de validité d'une réponse mise en cache
     obis_max_records: int = 5000  # plafond d'occurrences importées par demande (pas de copie de base)
-    # Prévus (phase 2) : jamais renvoyés par l'API, seule leur présence est signalée aux admins.
+    gbif_api: str = "https://api.gbif.org/v1"
+    ncbi_eutils: str = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
+    ncbi_blast: str = "https://blast.ncbi.nlm.nih.gov/Blast.cgi"
+    bold_api: str = "https://portal.boldsystems.org/api"
+    fathomnet_api: str = "https://database.fathomnet.org/api"
+    max_reference_sequences: int = 200  # séquences de référence gardées par source et par taxon
+    # Identifiants : jamais renvoyés par l'API, seule leur présence est signalée aux admins.
     ncbi_api_key: str | None = None
     gbif_username: str | None = None
     gbif_password: str | None = None

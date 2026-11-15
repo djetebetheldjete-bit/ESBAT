@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { ErrorNote, Loading, NatureBadge, SciName, StatusPill } from "@/components/ui";
+import { GbifPanel, References, ReferenceImages } from "@/components/TaxonExtras";
 import WorldMap, { escapeHtml } from "@/components/WorldMap";
 import { api, ApiError, CURATOR_ROLES, formatDate, IMPORT_ROLES } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -249,6 +250,10 @@ function Fiche({ id }: { id: string }) {
           </>
         )}
       </section>
+
+      <GbifPanel taxonId={t.id} canImport={Boolean(canImport)} onImported={reloadAll} />
+      <References taxonId={t.id} canImport={Boolean(canImport)} loggedIn={Boolean(user)} />
+      <ReferenceImages taxonId={t.id} />
 
       {canCurate && (
         <section aria-labelledby="protection" className="mt-14 border-t border-shelf pt-6">

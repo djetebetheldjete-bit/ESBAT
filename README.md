@@ -14,7 +14,7 @@ Plan de développement et audit : document « TAXONOMIA AI — audit et plan de 
 - Les coordonnées des espèces protégées sont floutées (cellules de 1°) pour les visiteurs et les étudiants.
 - La reconnaissance par une machine ne remplace ni le taxonomiste ni la description formelle d'une espèce.
 
-## État : phase 1
+## État : phases 1 et 2
 
 | Fonction | État |
 | --- | --- |
@@ -27,13 +27,31 @@ Plan de développement et audit : document « TAXONOMIA AI — audit et plan de 
 | Tableau de bord : indicateurs comptés en base, carte, alertes, activité, état des sources | Opérationnel, testé |
 | Ocean Explorer : occurrences par cellule (2°, 5°, 10°) | Opérationnel ; planification de missions en phase 4 |
 | Fichiers scientifiques originaux (dépôt, empreinte, téléchargement) | Opérationnel, stockage local ; stockage d'objets ensuite |
-| Multi-Sense, Unknown Life Radar, Species Difference ; GBIF, NCBI, BOLD, FathomNet | Phase 2 |
+| Connecteurs **GBIF** (rapprochement de noms, occurrences), **NCBI** (séquences GenBank, BLAST), **BOLD** (codes-barres), **FathomNet** (images de référence) | Écrits d'après la documentation et les clients officiels, testés contre de faux serveurs |
+| **Multi-Sense** : observation (médias, position, profondeur, température, salinité, morphologie, ADN), espèces candidates, ligne de preuve par ligne de preuve, données manquantes, validation par un taxonomiste autre que l'auteur | Opérationnel, testé ; analyse automatique des images non disponible (aucun modèle validé) |
+| **Unknown Life Radar** : signalement des observations non expliquées, explications ordinaires testées (qualité, pseudogène, références, variation interne), niveaux N0 à N4, relecture | Opérationnel, testé |
+| **Species Difference** : classification, milieu, répartition, profondeurs, divergence génétique et écart entre espèces | Opérationnel, testé ; morphologie non disponible (aucune base de caractères) |
 | Evolutionary Intelligence, Hypothesis Generator, Evidence Vault, rapports | Phase 3 |
 | Ocean Mission Planner, TAXONOMIA DEEP | Phase 4 |
 
+### Méthodes de la phase 2
+
+- **Comparaison de séquences** : alignement local (Smith-Waterman, Biopython), identité et couverture toujours
+  affichées ensemble. Seuils indicatifs : 98 % d'identité sur 80 % de la séquence soutient un candidat ;
+  95 à 98 % laisse l'espèce non tranchée ; moins de 95 % contredit. Ils varient selon les groupes.
+- **Multi-Sense** ne calcule aucune probabilité : chaque ligne de preuve (ADN, répartition, profondeur,
+  morphologie, images) soutient, est compatible, contredit ou n'est pas évaluée. Le meilleur niveau possible est
+  « étayée, à confirmer par un taxonomiste ».
+- **Unknown Life Radar** : signalement sous 97 % d'identité avec toutes les références, ou hors répartition pour
+  tous les candidats. Le pseudogène est testé par traduction dans les 3 cadres (codes mitochondriaux 2 et 5).
+  N3 exige un second marqueur ou spécimen, N4 une relecture ; le mot « nouvelle espèce » n'est jamais employé.
+- **Species Difference** : écart génétique entre espèces (« barcoding gap », Meyer et Paulay 2005).
+- Le marqueur importé est le COI (animaux) : algues, éponges et coraux demandent d'autres marqueurs (à venir).
+
 > **Premier test réel à faire chez vous.** WoRMS et OBIS n'étaient pas joignables depuis l'environnement de
 > développement. Les connecteurs suivent la documentation officielle et sont testés contre des réponses
-> construites selon cette documentation, jamais contre les vrais services. Après installation :
+> construites selon cette documentation, jamais contre les vrais services. Il en va de même pour GBIF, NCBI,
+> BOLD et FathomNet. Après installation :
 > `python -m taxonomia.cli check-sources`, puis un import (`import-taxon 127027`, `import-occurrences 127027`).
 > Toute erreur apparaît dans le registre des exécutions et sur le tableau de bord.
 
@@ -43,7 +61,11 @@ Plan de développement et audit : document « TAXONOMIA AI — audit et plan de 
 | --- | --- | --- | --- |
 | [WoRMS](https://www.marinespecies.org/rest/) | Référentiel des noms et de la classification | REST, sans clé | Citation obligatoire ; contenu redistribué mis à jour au moins 4 fois par an (alerte sur le tableau de bord après 90 jours) |
 | [OBIS](https://api.obis.org) | Occurrences | REST v3, sans clé | Petits sous-ensembles (5 000 par demande au plus) ; licence de chaque jeu de données à citer |
-| GBIF, NCBI, BOLD, FathomNet | Phase 2 | Voir `.env.example` | Comptes gratuits pour GBIF et NCBI |
+| [GBIF](https://techdocs.gbif.org/en/openapi/) | Rapprochement des noms, occurrences | REST v1, sans compte pour la recherche | Débit non garanti ; doublons possibles avec OBIS |
+| [NCBI E-utilities](https://www.ncbi.nlm.nih.gov/books/NBK25497/) | Séquences COI de GenBank | REST, clé gratuite facultative | 3 requêtes/s sans clé, 10 avec (`NCBI_API_KEY`), respecté par le client |
+| [NCBI BLAST](https://blast.ncbi.nlm.nih.gov/Blast.cgi) | Comparaison à toute la base nucléotidique | API d'URL | Une requête toutes les 10 s, une interrogation par minute et par recherche : un seul worker |
+| [BOLD v5](https://boldsystems.org/?p=21743) | Codes-barres ADN (BCDM) | REST en trois étapes, comme le client officiel BOLDconnectR | Pas de moteur d'identification dans l'API |
+| [FathomNet](https://fathomnet-py.readthedocs.io/) | Images sous-marines annotées | REST, comme le client officiel fathomnet-py | Licence propre à chaque image ; adresses des contributeurs jamais conservées |
 
 ## Structure
 
@@ -60,7 +82,10 @@ taxonomia-ai/
     │   │       ├── admin/      utilisateurs, journal, état des identifiants
     │   │       ├── runs/       registre des exécutions
     │   │       ├── sources/    bases externes : client HTTP, cache, journal des appels
-    │   │       ├── taxonomy/   WoRMS, OBIS, catalogue, floutage
+    │   │       ├── taxonomy/   WoRMS, OBIS, GBIF, FathomNet, catalogue, floutage
+│   │       ├── genetics/   séquences GenBank et BOLD, BLAST, alignements
+│   │       ├── observations/ Multi-Sense et Unknown Life Radar
+│   │       ├── difference/ Species Difference Engine
     │   │       ├── files/      fichiers scientifiques originaux
     │   │       ├── dashboard/  indicateurs
     │   │       └── platform/   modules et vocabulaire

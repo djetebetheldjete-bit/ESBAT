@@ -25,7 +25,7 @@ export interface SourceState {
 
 export interface Dashboard {
   generated_at: string;
-  indicators: Record<"taxa" | "accepted_species" | "occurrences" | "files" | "candidates" | "dossiers" | "missions" | "samples", Indicator>;
+  indicators: Record<"taxa" | "accepted_species" | "occurrences" | "files" | "candidates" | "observations" | "reference_sequences" | "dossiers" | "missions" | "samples", Indicator>;
   distribution: { cell_degrees: number; cells: { lon: number; lat: number; count: number }[]; note: string };
   activity: { id: string; kind: string; kind_label: string; title: string; status: string; started_at: string; finished_at: string | null }[];
   alerts: { level: "erreur" | "attention"; text: string; detail: string | null; run_id?: string; at: string | null }[];
@@ -108,4 +108,21 @@ export const STATUS_FR: Record<string, string> = {
 
 export function fmtInt(n: number | null | undefined): string {
   return n == null ? "—" : n.toLocaleString("fr-FR");
+}
+
+export interface ObsSummary {
+  id: string;
+  ref: string;
+  title: string;
+  status: string;
+  status_label: string;
+  observed_on: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  depth_m: number | null;
+  proposed: { id: string; name: string } | null;
+  identified: { id: string; name: string } | null;
+  has_sequence: boolean;
+  files: number;
+  created_at: string;
 }

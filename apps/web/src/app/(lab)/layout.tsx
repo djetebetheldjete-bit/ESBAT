@@ -6,7 +6,7 @@ import { Suspense, useState } from "react";
 import { Logo } from "@/components/ui";
 import { ROLE_LABELS } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { NAV } from "@/lib/nav";
+import { CURRENT_PHASE, NAV } from "@/lib/nav";
 
 function isActive(href: string, path: string, m: string | null) {
   if (href.startsWith("/module?m=")) return path === "/module" && m === href.split("=")[1];
@@ -36,7 +36,7 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
                 }`}
               >
                 <span>{n.label}</span>
-                {n.phase > 1 && <span className="shrink-0 whitespace-nowrap text-[11px] text-kelp/70">phase {n.phase}</span>}
+                {n.phase > CURRENT_PHASE && <span className="shrink-0 whitespace-nowrap text-[11px] text-kelp/70">phase {n.phase}</span>}
               </Link>
             </li>
           );

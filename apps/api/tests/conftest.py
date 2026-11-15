@@ -36,7 +36,8 @@ API_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = API_DIR.parents[1]
 STRONG_PASSWORD = "Abysses-Taxon-2026!"
 
-_TABLES = ["occurrences", "taxa", "stored_files", "source_cache", "source_calls", "runs", "audit_log",
+_TABLES = ["radar_candidates", "observation_events", "observations", "reference_sequences",
+           "occurrences", "taxa", "stored_files", "source_cache", "source_calls", "runs", "audit_log",
            "refresh_tokens", "users"]
 
 
@@ -67,6 +68,9 @@ def fake_sources():
     """Toutes les requêtes vers WoRMS et OBIS vont au faux serveur ; aucun appel réseau."""
     servers = FakeServers()
     source_http.transport = __import__("httpx").MockTransport(servers.handler)
+    source_http.throttle = False
+    from taxonomia.modules.genetics import blast as blast_mod
+    blast_mod.sleep = lambda s: None
     yield servers
     source_http.transport = None
 
