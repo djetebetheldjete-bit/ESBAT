@@ -1,0 +1,148 @@
+@import "tailwindcss";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/source-serif-4/400.css";
+@import "@fontsource/source-serif-4/400-italic.css";
+@import "@fontsource/source-serif-4/600.css";
+@import "@fontsource/source-serif-4/600-italic.css";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+/* Jetons de design TAXONOMIA AI : nuit abyssale, cyan bioluminescent, bleu électrique */
+@theme {
+  --color-abyss: #020b18; /* fond */
+  --color-deep: #071a33; /* surfaces */
+  --color-shelf: #13305a; /* bordures, surfaces actives */
+  --color-ocean: #3d7bff; /* bleu électrique : actions */
+  --color-lagoon: #2fe0ee; /* cyan : donnée réelle, focus */
+  --color-foam: #e8f1ff; /* texte principal */
+  --color-kelp: #8fa7c7; /* texte secondaire */
+  --color-alert: #ff7d6b; /* erreurs */
+  --color-amber: #f3b44a; /* attention, prévu */
+
+  /* Une couleur par nature de donnée, comme une légende de carte */
+  --color-n-observation: #2fe0ee;
+  --color-n-historique: #6fb7d6;
+  --color-n-interpolee: #8fc7ff;
+  --color-n-simulation: #b9a6ff;
+  --color-n-prevision: #f3b44a;
+  --color-n-referentiel: #a9bccb;
+  --color-n-inference_ia: #ff9bd2;
+
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-serif: "Source Serif 4", Georgia, serif;
+  --font-display: "Source Serif 4", Georgia, serif;
+}
+
+html {
+  background: var(--color-abyss);
+  color: var(--color-foam);
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-height: 100dvh;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-lagoon) 35%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-lagoon);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+/* Nom scientifique : italique, comme l'exige la nomenclature pour genres et espèces */
+.binomial {
+  font-family: var(--font-serif);
+  font-style: italic;
+}
+
+@layer components {
+  .field {
+    width: 100%;
+    border-radius: 6px;
+    border: 1px solid var(--color-shelf);
+    background: color-mix(in srgb, var(--color-abyss) 70%, var(--color-deep));
+    padding: 0.6rem 0.75rem;
+    color: var(--color-foam);
+  }
+  .field:focus {
+    border-color: var(--color-lagoon);
+    outline: none;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 6px;
+    padding: 0.6rem 1rem;
+    font-weight: 500;
+    transition: background-color 120ms ease;
+  }
+  .btn-primary {
+    background: var(--color-ocean);
+    color: #fff;
+  }
+  .btn-primary:hover {
+    background: #5a90ff;
+  }
+  .btn-primary:disabled,
+  .btn-quiet:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .btn-quiet {
+    border: 1px solid var(--color-shelf);
+    color: var(--color-foam);
+  }
+  .btn-quiet:hover {
+    background: var(--color-deep);
+  }
+}
+
+.maplibregl-ctrl-attrib {
+  background: color-mix(in srgb, var(--color-abyss) 80%, transparent) !important;
+  color: var(--color-kelp) !important;
+  font-size: 11px;
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--color-kelp) !important;
+}
+.maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+.tx-popup .maplibregl-popup-content {
+  background: var(--color-deep);
+  color: var(--color-foam);
+  border: 1px solid var(--color-shelf);
+  border-radius: 6px;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.85rem;
+}
+.tx-popup .maplibregl-popup-tip {
+  display: none;
+}
+.tx-popup .maplibregl-popup-close-button {
+  color: var(--color-kelp);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}

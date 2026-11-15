@@ -1,0 +1,87 @@
+# TAXONOMIA AI : lancement complet (base PostGIS, Redis, API, worker, interface).
+#   cp .env.example .env   # puis renseigner au minimum POSTGRES_PASSWORD et JWT_SECRET
+#   GIT_COMMIT=$(git rev-parse --short=12 HEAD) docker compose up -d --build
+#   docker compose exec api python -m taxonomia.cli create-admin --email vous@exemple.org --name "Votre nom"
+#   docker compose exec api python -m taxonomia.cli check-sources     # premier test réel de WoRMS et OBIS
+# Interface : http://localhost:3000   Documentation de l'API : http://localhost:3000/api/docs
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: taxonomia
+      POSTGRES_USER: taxonomia
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Définissez POSTGRES_PASSWORD dans .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taxonomia -d taxonomia"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-inconnu}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://taxonomia:${POSTGRES_PASSWORD}@db:5432/taxonomia
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - files:/app/data/files
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Exécute les imports en file d'attente (occurrences OBIS)
+  worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-inconnu}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://taxonomia:${POSTGRES_PASSWORD}@db:5432/taxonomia
+      REDIS_URL: redis://redis:6379/0
+    entrypoint: []
+    command: ["python", "-m", "taxonomia.worker"]
+    healthcheck:
+      disable: true
+    volumes:
+      - files:/app/data/files
+    depends_on:
+      api:
+        condition: service_healthy
+
+  web:
+    build:
+      context: apps/web
+      args:
+        API_INTERNAL_URL: http://api:8000
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  files:

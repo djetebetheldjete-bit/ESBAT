@@ -1,0 +1,7 @@
+"""Point d'import unique de tous les modèles (utilisé par Alembic et les tests)."""
+
+from taxonomia.modules.accounts.models import AuditLog, RefreshToken, Role, User  # noqa: F401
+from taxonomia.modules.files.models import StoredFile  # noqa: F401
+from taxonomia.modules.runs.models import Run, RunStatus  # noqa: F401
+from taxonomia.modules.sources.models import SourceCache, SourceCall  # noqa: F401
+from taxonomia.modules.taxonomy.models import Occurrence, Taxon  # noqa: F401
