@@ -32,7 +32,7 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
                 className={`flex items-baseline justify-between gap-2 rounded-md px-3 py-1.5 text-sm ${
-                  active ? "bg-shelf text-foam" : "text-kelp hover:bg-deep hover:text-foam"
+                  active ? "bg-shelf text-foam shadow-[inset_2px_0_0_var(--color-ocean)]" : "text-kelp hover:bg-deep hover:text-foam"
                 }`}
               >
                 <span>{n.label}</span>

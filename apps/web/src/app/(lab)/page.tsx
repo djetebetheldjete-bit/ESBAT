@@ -101,7 +101,7 @@ export default function DashboardPage() {
               weight="count"
               fit={false}
               label="Nombre d’occurrences par cellule de 10 degrés"
-              popup={(p) => `<b>${Number(p.count).toLocaleString("fr-FR")}</b> occurrence(s)<br><span style="color:#8fa7c7">cellule ${p.lon}° à ${Number(p.lon) + 10}° de longitude, ${p.lat}° à ${Number(p.lat) + 10}° de latitude</span>`}
+              popup={(p) => `<b>${Number(p.count).toLocaleString("fr-FR")}</b> occurrence(s)<br><span style="color:#8d98ab">cellule ${p.lon}° à ${Number(p.lon) + 10}° de longitude, ${p.lat}° à ${Number(p.lat) + 10}° de latitude</span>`}
             />
           )}
         </div>
@@ -115,7 +115,7 @@ export default function DashboardPage() {
           ) : (
             <ul className="mt-3 space-y-3">
               {data.alerts.map((a, i) => (
-                <li key={i} className={`border-l-2 pl-3 text-sm ${a.level === "erreur" ? "border-alert" : "border-amber"}`}>
+                <li key={i} className={`border-l-2 pl-3 text-sm ${a.level === "erreur" ? "border-alert" : "border-n-prevision"}`}>
                   <p>{a.text}</p>
                   {a.detail && <p className="text-xs text-kelp">{a.detail}</p>}
                   {a.run_id && <Link href={`/executions?id=${a.run_id}`} className="text-xs text-lagoon underline underline-offset-2">Voir l’exécution</Link>}

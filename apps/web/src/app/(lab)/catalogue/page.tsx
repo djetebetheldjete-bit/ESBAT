@@ -124,7 +124,7 @@ export default function CataloguePage() {
                       <SciName name={t.scientific_name} rank={t.rank} authority={t.authority} className="text-lg" />
                       <span className="block text-xs text-kelp">
                         {[t.vernacular, t.class_name, t.family, t.status !== "accepted" ? STATUS_FR[t.status ?? ""] ?? t.status : null].filter(Boolean).join(", ")}
-                        {t.sensitive && <span className="ml-2 text-amber">espèce sensible</span>}
+                        {t.sensitive && <span className="ml-2 text-planned">espèce sensible</span>}
                       </span>
                     </span>
                     <span className="text-sm text-kelp">{fmtInt(t.occurrences)} occurrence{(t.occurrences ?? 0) > 1 ? "s" : ""}</span>

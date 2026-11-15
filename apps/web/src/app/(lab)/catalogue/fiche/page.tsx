@@ -18,14 +18,14 @@ const ITALIC_RANKS = ["genus", "subgenus", "species", "subspecies"];
 
 function Lineage({ items }: { items: TaxonDetail["classification"] }) {
   return (
-    <ol className="relative mt-3 border-l border-ocean/60 pl-5">
+    <ol className="relative mt-3 border-l border-lagoon/40 pl-5">
       {items.map((c, i) => {
         const last = i === items.length - 1;
         return (
           <li key={c.aphia_id} className="relative py-1">
-            <span className={`absolute -left-[1.53rem] top-[0.72rem] h-2 w-2 rounded-full ${last ? "bg-lagoon" : "bg-ocean"}`} aria-hidden="true" />
+            <span className={`absolute -left-[1.53rem] top-[0.72rem] h-2 w-2 rounded-full ${last ? "bg-ocean" : "bg-lagoon/70"}`} aria-hidden="true" />
             <span className="inline-block w-24 text-xs text-kelp">{c.rank}</span>
-            <span className={`font-serif ${ITALIC_RANKS.includes(c.rank.toLowerCase()) ? "italic" : ""} ${last ? "text-lagoon" : ""}`}>{c.name}</span>
+            <span className={`font-serif ${ITALIC_RANKS.includes(c.rank.toLowerCase()) ? "italic" : ""} ${last ? "text-ocean" : ""}`}>{c.name}</span>
           </li>
         );
       })}
@@ -146,7 +146,7 @@ function Fiche({ id }: { id: string }) {
         )}
         <div className="mt-4 flex flex-wrap gap-2"><NatureBadge nature="referentiel" />{t.sensitive && <StatusPill tone="wait">Espèce sensible</StatusPill>}</div>
         {t.status !== "accepted" && t.valid_name && (
-          <p className="mt-5 border-l-2 border-amber pl-3 text-sm">
+          <p className="mt-5 border-l-2 border-n-prevision pl-3 text-sm">
             Ce nom n’est pas accepté par WoRMS{t.unaccept_reason ? ` (${t.unaccept_reason})` : ""}. Nom valide :{" "}
             {t.valid_taxon ? (
               <Link href={`/catalogue/fiche?id=${t.valid_taxon.id}`} className="binomial text-lagoon underline underline-offset-2">{t.valid_taxon.scientific_name}</Link>
@@ -203,7 +203,7 @@ function Fiche({ id }: { id: string }) {
           {s.depth_min_m != null && ` Profondeurs publiées de ${fmtInt(s.depth_min_m)} à ${fmtInt(s.depth_max_m)} m.`}
         </p>
         {occ.data?.meta.blurred && (
-          <p className="mt-3 border-l-2 border-amber pl-3 text-sm">
+          <p className="mt-3 border-l-2 border-n-prevision pl-3 text-sm">
             Espèce protégée : positions ramenées au centre de cellules de {occ.data.meta.blur_degrees}°. Les chercheurs, taxonomistes et administrateurs voient les positions précises.
           </p>
         )}
@@ -216,7 +216,7 @@ function Fiche({ id }: { id: string }) {
               popup={(p) =>
                 p.blurred
                   ? "Position floutée (espèce protégée)"
-                  : `<b>${escapeHtml(p.event_date ?? "date inconnue")}</b><br>${p.min_depth_m != null ? `${escapeHtml(p.min_depth_m)} à ${escapeHtml(p.max_depth_m)} m<br>` : ""}<span style="color:#8fa7c7">${escapeHtml(p.dataset_name ?? p.dataset_id ?? "")}</span><br><a href="${escapeHtml(p.url)}" target="_blank" rel="noreferrer" style="color:#2fe0ee">Enregistrement OBIS</a>`
+                  : `<b>${escapeHtml(p.event_date ?? "date inconnue")}</b><br>${p.min_depth_m != null ? `${escapeHtml(p.min_depth_m)} à ${escapeHtml(p.max_depth_m)} m<br>` : ""}<span style="color:#8d98ab">${escapeHtml(p.dataset_name ?? p.dataset_id ?? "")}</span><br><a href="${escapeHtml(p.url)}" target="_blank" rel="noreferrer" style="color:#7cc4ff">Enregistrement OBIS</a>`
               }
             />
           )}

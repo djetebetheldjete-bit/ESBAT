@@ -63,7 +63,7 @@ export default function ExplorerPage() {
             height={520}
             fit={Boolean(taxon)}
             label="Occurrences du catalogue par cellule"
-            popup={(p) => `<b>${Number(p.count).toLocaleString("fr-FR")}</b> occurrence(s), ${p.taxa} taxon(s)<br><span style="color:#8fa7c7">${p.lon}° à ${Number(p.lon) + cell}° E, ${p.lat}° à ${Number(p.lat) + cell}° N</span>`}
+            popup={(p) => `<b>${Number(p.count).toLocaleString("fr-FR")}</b> occurrence(s), ${p.taxa} taxon(s)<br><span style="color:#8d98ab">${p.lon}° à ${Number(p.lon) + cell}° E, ${p.lat}° à ${Number(p.lat) + cell}° N</span>`}
           />
         )}
         {grid.data && <ul className="mt-4 list-disc space-y-1 pl-5 text-xs text-kelp">{grid.data.limits.map((l) => <li key={l}>{l}</li>)}</ul>}

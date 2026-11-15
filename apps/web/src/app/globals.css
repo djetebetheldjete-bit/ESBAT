@@ -4,34 +4,36 @@
 @import "@fontsource/ibm-plex-sans/600.css";
 @import "@fontsource/source-serif-4/400.css";
 @import "@fontsource/source-serif-4/400-italic.css";
-@import "@fontsource/source-serif-4/600.css";
-@import "@fontsource/source-serif-4/600-italic.css";
+@import "@fontsource/archivo/500.css";
+@import "@fontsource/archivo/600.css";
 @import "maplibre-gl/dist/maplibre-gl.css";
 
-/* Jetons de design TAXONOMIA AI : nuit abyssale, cyan bioluminescent, bleu électrique */
+/* Jetons de design TAXONOMIA AI
+   Encre profonde des grands fonds ; orange international des coques d'AUV (repérables en surface)
+   pour les actions et ce que pilote l'IA ; bleu glacier pour les données mesurées. */
 @theme {
-  --color-abyss: #020b18; /* fond */
-  --color-deep: #071a33; /* surfaces */
-  --color-shelf: #13305a; /* bordures, surfaces actives */
-  --color-ocean: #3d7bff; /* bleu électrique : actions */
-  --color-lagoon: #2fe0ee; /* cyan : donnée réelle, focus */
-  --color-foam: #e8f1ff; /* texte principal */
-  --color-kelp: #8fa7c7; /* texte secondaire */
-  --color-alert: #ff7d6b; /* erreurs */
-  --color-amber: #f3b44a; /* attention, prévu */
+  --color-abyss: #0a0d13; /* fond : encre */
+  --color-deep: #121722; /* surfaces */
+  --color-shelf: #252d3c; /* bordures, surfaces actives */
+  --color-ocean: #ff6a2b; /* orange international : actions, IA, véhicule */
+  --color-lagoon: #7cc4ff; /* bleu glacier : données, liens, focus */
+  --color-foam: #eef2f7; /* texte principal */
+  --color-kelp: #8d98ab; /* texte secondaire */
+  --color-alert: #ff5d73; /* erreurs */
+  --color-planned: #b9a6ff; /* modules prévus */
 
   /* Une couleur par nature de donnée, comme une légende de carte */
-  --color-n-observation: #2fe0ee;
-  --color-n-historique: #6fb7d6;
-  --color-n-interpolee: #8fc7ff;
+  --color-n-observation: #7cc4ff;
+  --color-n-historique: #6fa3c9;
+  --color-n-interpolee: #9fd6ff;
   --color-n-simulation: #b9a6ff;
-  --color-n-prevision: #f3b44a;
-  --color-n-referentiel: #a9bccb;
-  --color-n-inference_ia: #ff9bd2;
+  --color-n-prevision: #ffc247;
+  --color-n-referentiel: #a9b4c5;
+  --color-n-inference_ia: #ff9b6b;
 
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
   --font-serif: "Source Serif 4", Georgia, serif;
-  --font-display: "Source Serif 4", Georgia, serif;
+  --font-display: "Archivo", "IBM Plex Sans", sans-serif;
 }
 
 html {
@@ -47,7 +49,7 @@ body {
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--color-lagoon) 35%, transparent);
+  background: color-mix(in srgb, var(--color-ocean) 40%, transparent);
 }
 
 :focus-visible {
@@ -59,7 +61,7 @@ body {
 .font-display {
   font-family: var(--font-display);
   font-weight: 600;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.015em;
 }
 
 /* Nom scientifique : italique, comme l'exige la nomenclature pour genres et espèces */
@@ -93,10 +95,11 @@ body {
   }
   .btn-primary {
     background: var(--color-ocean);
-    color: #fff;
+    color: var(--color-abyss);
+    font-weight: 600;
   }
   .btn-primary:hover {
-    background: #5a90ff;
+    background: #ff8550;
   }
   .btn-primary:disabled,
   .btn-quiet:disabled {

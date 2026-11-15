@@ -6,10 +6,10 @@ export function Logo({ href = "/" }: { href?: string }) {
       {/* Cladogramme : une racine, deux lignées, quatre branches */}
       <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
         <path d="M4 14h6M10 7v14M10 7h6M10 21h6M16 4v6M16 18v6M16 4h7M16 10h7M16 18h7M16 24h7"
-          fill="none" stroke="#3d7bff" strokeWidth="1.6" strokeLinecap="round" />
-        <circle cx="23" cy="10" r="2.2" fill="#2fe0ee" />
+          fill="none" stroke="#7cc4ff" strokeWidth="1.6" strokeLinecap="round" />
+        <circle cx="23" cy="10" r="2.2" fill="#ff6a2b" />
       </svg>
-      <span className="whitespace-nowrap text-[15px] font-semibold tracking-[0.12em]">TAXONOMIA<span className="text-lagoon"> AI</span></span>
+      <span className="font-display whitespace-nowrap text-[15px] tracking-[0.1em]">TAXONOMIA<span className="text-ocean"> AI</span></span>
     </Link>
   );
 }
@@ -88,8 +88,8 @@ export function SciName({ name, rank, authority, className = "" }: { name: strin
 
 export function Planned({ phase, children }: { phase: number; children?: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-sm text-amber">
-      <span className="h-1.5 w-1.5 rounded-full bg-amber" aria-hidden="true" />
+    <span className="inline-flex items-center gap-1.5 text-sm text-planned">
+      <span className="h-1.5 w-1.5 rounded-full bg-planned" aria-hidden="true" />
       {children ?? `Module prévu en phase ${phase}`}
     </span>
   );

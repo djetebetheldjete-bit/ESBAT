@@ -44,8 +44,8 @@ export default function WorldMap({
           version: 8,
           sources: { land: { type: "geojson", data: land as never, attribution: "Natural Earth" } },
           layers: [
-            { id: "sea", type: "background", paint: { "background-color": "#061a33" } },
-            { id: "land", type: "fill", source: "land", paint: { "fill-color": "#16263b" } },
+            { id: "sea", type: "background", paint: { "background-color": "#0e1520" } },
+            { id: "land", type: "fill", source: "land", paint: { "fill-color": "#1e2633" } },
           ],
         },
         center: [0, 15],
@@ -61,9 +61,9 @@ export default function WorldMap({
           type: "circle",
           source: "pts",
           paint: {
-            "circle-color": "#2fe0ee",
+            "circle-color": "#7cc4ff",
             "circle-opacity": 0.75,
-            "circle-stroke-color": "#020b18",
+            "circle-stroke-color": "#0a0d13",
             "circle-stroke-width": 0.8,
             "circle-radius": weight
               ? ["interpolate", ["linear"], ["sqrt", ["get", weight]], 1, 4, 30, 22, 100, 34]

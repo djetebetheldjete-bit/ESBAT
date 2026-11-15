@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     "Laboratoire numérique d’identification, de classification et d’étude de la biodiversité marine, connecté aux bases scientifiques WoRMS et OBIS.",
 };
 
-export const viewport: Viewport = { themeColor: "#020b18", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#0a0d13", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
