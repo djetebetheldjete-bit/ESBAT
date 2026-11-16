@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { leaveVisitor } from "@/lib/visitor";
 import { Logo } from "./ui";
 
 export default function AuthForm({ mode }: { mode: "login" | "register" }) {
@@ -30,7 +31,8 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
           organization: String(f.get("organization") || "") || undefined,
         });
       }
-      router.push("/");
+      leaveVisitor();
+      router.push("/tableau-de-bord");
     } catch (err) {
       setError(err instanceof ApiError ? err : new ApiError(0, "Erreur inattendue"));
     } finally {
@@ -114,6 +116,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
           </>
         )}
       </p>
+      <Link href="/" className="mt-10 text-sm text-kelp underline underline-offset-2">Retour à l’accueil</Link>
     </main>
   );
 }

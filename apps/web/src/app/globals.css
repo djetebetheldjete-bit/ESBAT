@@ -149,3 +149,44 @@ body {
     animation-duration: 0ms !important;
   }
 }
+
+/* Page d'accueil : neige marine, véhicule en suspension, projecteurs. Un seul moment d'arrivée. */
+.snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.snow span {
+  position: absolute;
+  border-radius: 9999px;
+  background: #dbeeff;
+  animation: snow-fall linear infinite;
+}
+@keyframes snow-fall {
+  from { transform: translate3d(0, -12vh, 0); }
+  to { transform: translate3d(3vw, 112vh, 0); }
+}
+.hero-vehicle {
+  animation: vehicle-arrive 1.8s cubic-bezier(0.16, 1, 0.3, 1) both, vehicle-float 9s ease-in-out 1.8s infinite;
+}
+@keyframes vehicle-arrive {
+  from { transform: translate3d(14%, -4%, 0); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes vehicle-float {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, 1.4%, 0) rotate(-0.6deg); }
+}
+.dv-beams { animation: beams-on 1.2s ease-out 1.4s both; }
+@keyframes beams-on { from { opacity: 0; } to { opacity: 1; } }
+.dv-prop { animation: prop-spin 0.6s linear infinite; }
+@keyframes prop-spin { to { transform: rotate(360deg); } }
+.dv-strobe { animation: strobe 3s steps(1) infinite; }
+@keyframes strobe { 0%, 92% { opacity: 0.15; } 93%, 100% { opacity: 1; } }
+.hero-medusa { animation: medusa 7s ease-in-out infinite; }
+@keyframes medusa { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .snow span, .hero-vehicle, .dv-beams, .dv-prop, .dv-strobe, .hero-medusa { animation: none; }
+}

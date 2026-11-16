@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
-import { Logo } from "@/components/ui";
+import { Suspense, useEffect, useState } from "react";
+import { Loading, Logo } from "@/components/ui";
 import { ROLE_LABELS } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { CURRENT_PHASE, NAV } from "@/lib/nav";
+import { isVisitor, leaveVisitor } from "@/lib/visitor";
 
 function isActive(href: string, path: string, m: string | null) {
   if (href.startsWith("/module?m=")) return path === "/module" && m === href.split("=")[1];
@@ -21,7 +22,7 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   const m = useSearchParams().get("m");
   return (
     <nav aria-label="Navigation principale" className="flex h-full flex-col gap-5 overflow-y-auto px-3 pb-6 pt-5">
-      <div className="px-3"><Logo /></div>
+      <div className="px-3"><Logo href="/tableau-de-bord" /></div>
       <ul className="space-y-0.5">
         {NAV.filter((n) => !n.adminOnly || user?.role === "admin").map((n) => {
           const active = isActive(n.href, path, m);
@@ -59,8 +60,11 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
           </>
         ) : (
           <>
-            <p className="text-xs text-kelp">Consultation publique. Les coordonnées des espèces sensibles sont floutées.</p>
-            <Link href="/connexion" className="btn btn-primary mt-3 w-full py-2">Se connecter</Link>
+            <p className="font-medium">Mode visiteur</p>
+            <p className="mt-1 text-xs text-kelp">Consultation des données publiques. Les coordonnées des espèces sensibles sont floutées.</p>
+            <Link href="/inscription" className="btn btn-primary mt-3 w-full py-2">Créer un compte</Link>
+            <Link href="/connexion" className="mt-2 block text-center text-kelp underline underline-offset-2 hover:text-foam">Se connecter</Link>
+            <button className="mt-2 block w-full text-center text-xs text-kelp underline underline-offset-2 hover:text-foam" onClick={() => { leaveVisitor(); router.replace("/"); }}>Quitter le mode visiteur</button>
           </>
         )}
       </div>
@@ -68,8 +72,23 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   );
 }
 
+/** Accès au laboratoire : compte connecté, ou mode visiteur choisi sur la page d'accueil. */
+function useGate() {
+  const { user, ready } = useAuth();
+  const router = useRouter();
+  const [allowed, setAllowed] = useState(false);
+  useEffect(() => {
+    if (!ready) return;
+    if (user || isVisitor()) setAllowed(true);
+    else router.replace("/");
+  }, [ready, user, router]);
+  return allowed;
+}
+
 export default function LabLayout({ children }: { children: React.ReactNode }) {
+  const allowed = useGate();
   const [open, setOpen] = useState(false);
+  if (!allowed) return <main className="grid min-h-dvh place-items-center"><Loading label="Ouverture du laboratoire" /></main>;
   const close = () => setOpen(false);
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr]">
@@ -77,7 +96,7 @@ export default function LabLayout({ children }: { children: React.ReactNode }) {
         <Suspense><Sidebar onNavigate={close} /></Suspense>
       </aside>
       <div className="flex items-center justify-between border-b border-shelf/70 px-4 py-3 lg:hidden">
-        <Logo />
+        <Logo href="/tableau-de-bord" />
         <button className="btn btn-quiet py-1.5" aria-expanded={open} aria-controls="menu-mobile" onClick={() => setOpen((o) => !o)}>
           {open ? "Fermer" : "Menu"}
         </button>

@@ -11,7 +11,7 @@ export interface NavItem {
 export const CURRENT_PHASE = 3;
 
 export const NAV: NavItem[] = [
-  { key: "dashboard", label: "Dashboard", href: "/", phase: 1 },
+  { key: "dashboard", label: "Dashboard", href: "/tableau-de-bord", phase: 1 },
   { key: "catalogue", label: "Catalogue", href: "/catalogue", phase: 1 },
   { key: "multi-sense", label: "Multi-Sense", href: "/multisense", phase: 2 },
   { key: "unknown-radar", label: "Unknown Life Radar", href: "/radar", phase: 2 },
