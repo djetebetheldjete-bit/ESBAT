@@ -89,9 +89,9 @@ jobs:
       - name: Compte, session sécurisée, dépôt d'un fichier original
         run: |
           docker exec -e TAXONOMIA_ADMIN_PASSWORD='Verification-Render-2026!' api \
-            python -m taxonomia.cli create-admin --email verification@example.org --name Verification
+            python -m taxonomia.cli create-admin --email controle-ci@example.org --name "Controle CI"
           curl -fsS --max-time 20 -D /tmp/login.h -H 'Content-Type: application/json' \
-            -d '{"email":"verification@example.org","password":"Verification-Render-2026!"}' \
+            -d '{"email":"controle-ci@example.org","password":"Verification-Render-2026!"}' \
             localhost:3000/api/auth/login -o /tmp/login.json
           grep -i "set-cookie" /tmp/login.h
           grep -i "set-cookie" /tmp/login.h | grep -qi "secure" && grep -i "set-cookie" /tmp/login.h | grep -qi "httponly"
