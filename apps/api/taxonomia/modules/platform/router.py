@@ -11,7 +11,7 @@ from taxonomia.core.provenance import LABELS_FR, DataNature, KnowledgeStatus, So
 
 router = APIRouter(prefix="/platform", tags=["plateforme"])
 
-CURRENT_PHASE = 4
+CURRENT_PHASE = 5
 
 
 class ModuleInfo(BaseModel):
@@ -45,7 +45,8 @@ _MODULES = [
     ("vault", "Evidence Vault", 3, "Dossier permanent de chaque organisme ou candidat, avec son historique."),
     ("deep", "TAXONOMIA DEEP", 4,
      "Passerelle vers le véhicule (télémétrie, commandes à double autorisation humaine) et suivi des "
-     "échantillons. Prototype physique en phase 5."),
+     "échantillons, santé du véhicule, poste de pilotage, et laboratoire du prototype : exigences, "
+     "nomenclature, essais relus, maintenance."),
 ]
 
 

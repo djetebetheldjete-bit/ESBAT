@@ -318,8 +318,12 @@ export default function DeepPage() {
   return (
     <>
       <PageTitle title="TAXONOMIA DEEP" intro="La liaison entre la plateforme et un véhicule sous-marin autonome : télémétrie reçue telle quelle, commandes autorisées par des humains, échantillons suivis jusqu’au laboratoire.">
-        <p className="mt-3"><Link href="/deep/console" className="btn btn-primary">Ouvrir le poste de pilotage</Link></p>
-        <p className="mt-3 text-sm text-n-prevision">Le véhicule TAXONOMIA DEEP n’est pas encore construit (prototype physique en phase 5). Cette page ne montre que des véhicules et des messages réels.</p>
+        <p className="mt-3 flex flex-wrap gap-2">
+          <Link href="/deep/console" className="btn btn-primary">Poste de pilotage</Link>
+          <Link href="/deep/sante" className="btn btn-quiet">Santé du véhicule</Link>
+          <Link href="/deep/prototype" className="btn btn-quiet">Laboratoire du prototype</Link>
+        </p>
+        <p className="mt-3 text-sm text-n-prevision">Le véhicule TAXONOMIA DEEP n’est pas encore construit : sa construction se suit dans le laboratoire du prototype. Cette page ne montre que des véhicules et des messages réels.</p>
       </PageTitle>
       <LoginRequired what="TAXONOMIA DEEP"><Deep /></LoginRequired>
     </>

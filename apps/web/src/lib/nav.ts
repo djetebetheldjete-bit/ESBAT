@@ -8,7 +8,7 @@ export interface NavItem {
 }
 
 /** Phase en cours : les modules des phases suivantes portent la mention de leur phase. */
-export const CURRENT_PHASE = 4;
+export const CURRENT_PHASE = 5;
 
 export const NAV: NavItem[] = [
   { key: "dashboard", label: "Dashboard", href: "/tableau-de-bord", phase: 1 },

@@ -14,7 +14,7 @@ Plan de développement et audit : document « TAXONOMIA AI — audit et plan de 
 - Les coordonnées des espèces protégées sont floutées (cellules de 1°) pour les visiteurs et les étudiants.
 - La reconnaissance par une machine ne remplace ni le taxonomiste ni la description formelle d'une espèce.
 
-## État : phases 1 à 4
+## État : phases 1 à 5 (logiciel)
 
 | Fonction | État |
 | --- | --- |
@@ -39,7 +39,9 @@ Plan de développement et audit : document « TAXONOMIA AI — audit et plan de 
 | **Passerelle TAXONOMIA DEEP** : registre des véhicules, clé par véhicule (empreinte seule conservée), télémétrie validée message par message (GNSS refusé sous 1 m, incertitude exigée en plongée), commandes en boîte aux lettres : catalogue fermé, motif écrit, double autorisation pour les actionneurs, expiration, refus possible par le véhicule | Opérationnel, testé contre un client de test ; aucun véhicule réel enregistré |
 | **Poste de pilotage** (`/deep/console`) : flux vidéo déclarés par véhicule (HLS, MJPEG, WebRTC WHEP, adresses https), instruments tirés du dernier message reçu, état de la liaison, fonctions par classe (information, caméras et éclairage, navigation, prélèvement), médias transmis conservés comme fichiers originaux et convertibles en observation | Opérationnel, testé contre un client de test ; aucun flux réel déclaré |
 | **Échantillons** : étiquette, type, position et source, profondeur, conservation, autorisation, chaîne de conservation ajout seul | Opérationnel, testé |
-| Prototype physique de TAXONOMIA DEEP | Phase 5 |
+| **Santé du véhicule** (`/deep/sante`) : rapports par sous-système transmis par la passerelle, niveau déclaré par le véhicule ou seuils justifiés par l'équipe (aucun seuil par défaut), courbes, alertes à chaque changement d'état, prise en compte écrite | Opérationnel, testé contre un client de test |
+| **Laboratoire du prototype** (`/deep/prototype`, phase 5) : exigences validées par une autre personne, nomenclature et budget par devise (coût avec sa source), essais planifiés puis relus qui vérifient les exigences, profondeur d'emploi fixée seulement d'après un essai en caisson relu, journal de maintenance, avancement déduit | Opérationnel, testé ; vide tant que l'équipe n'a rien saisi |
+| Construction et essais physiques de TAXONOMIA DEEP | À mener par l'équipe, suivis dans le laboratoire du prototype |
 
 ### Méthodes de la phase 2
 
@@ -117,7 +119,8 @@ taxonomia-ai/
     │   │       ├── evolution/  arbres de distances (K2P, Neighbor-Joining)
     │   │       ├── vault/      Evidence Vault, hypothèses, rapport PDF
     │   │       ├── missions/   Ocean Mission Planner
-    │   │       ├── deep/       véhicules, passerelle, échantillons
+    │   │       ├── deep/       véhicules, passerelle, poste de pilotage, santé, échantillons
+    │   │       ├── prototype/  exigences, nomenclature, essais, maintenance (phase 5)
     │   │       ├── files/      fichiers scientifiques originaux
     │   │       ├── dashboard/  indicateurs
     │   │       └── platform/   modules et vocabulaire

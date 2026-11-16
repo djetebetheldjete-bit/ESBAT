@@ -15,6 +15,7 @@ from taxonomia.modules.accounts.router import router as accounts_router
 from taxonomia.modules.admin.router import router as admin_router
 from taxonomia.modules.dashboard.router import router as dashboard_router
 from taxonomia.modules.deep.console import router as console_router
+from taxonomia.modules.deep.health import router as health_router
 from taxonomia.modules.deep.router import router as deep_router
 from taxonomia.modules.difference.router import router as difference_router
 from taxonomia.modules.evolution.router import router as evolution_router
@@ -23,6 +24,7 @@ from taxonomia.modules.genetics.router import router as genetics_router
 from taxonomia.modules.missions.router import router as missions_router
 from taxonomia.modules.observations.router import router as observations_router
 from taxonomia.modules.platform.router import router as platform_router
+from taxonomia.modules.prototype.router import router as prototype_router
 from taxonomia.modules.runs.router import router as runs_router
 from taxonomia.modules.runs.service import code_version
 from taxonomia.modules.sources.router import router as sources_router
@@ -56,7 +58,7 @@ async def security_headers(request: Request, call_next):
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     if request.url.path.startswith(("/auth", "/admin", "/runs", "/files", "/worms", "/observations", "/radar",
-                                     "/evolution", "/vault", "/missions", "/deep",
+                                     "/evolution", "/vault", "/missions", "/deep", "/prototype",
                                      "/difference")):
         response.headers["Cache-Control"] = "no-store"
     if settings.is_production:
@@ -88,5 +90,5 @@ def health() -> dict:
 for r in (accounts_router, admin_router, dashboard_router, files_router, platform_router, runs_router,
           sources_router, taxonomy_router, genetics_router, observations_router, difference_router,
           evolution_router, vault_router, missions_router, deep_router,
-          console_router):
+          console_router, health_router, prototype_router):
     app.include_router(r)

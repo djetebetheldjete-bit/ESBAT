@@ -40,7 +40,7 @@ const PHASES = [
   { n: 2, title: "Identifier", text: "Multi-Sense, Unknown Life Radar, Species Difference, séquences GenBank et BOLD.", done: true },
   { n: 3, title: "Comprendre et prouver", text: "Arbres génétiques, hypothèses, Evidence Vault, rapports relus.", done: true },
   { n: 4, title: "Planifier les missions", text: "Ocean Mission Planner, passerelle logicielle vers TAXONOMIA DEEP, suivi des échantillons.", done: true },
-  { n: 5, title: "Prototype physique", text: "Construction et essais du véhicule, d’abord en bassin.", done: false },
+  { n: 5, title: "Prototype physique", text: "Laboratoire du prototype en place (exigences, essais, santé) ; construction et essais du véhicule à mener.", done: false },
 ];
 
 const SOURCES = [
@@ -204,7 +204,7 @@ export default function Landing() {
             <ol className="mt-6 grid gap-px overflow-hidden rounded-xl border border-shelf/70 bg-shelf/70 md:grid-cols-5">
               {PHASES.map((p) => (
                 <li key={p.n} className={`bg-[#06080c] p-5 ${p.done ? "" : "text-foam/70"}`}>
-                  <p className={`text-sm ${p.done ? "text-lagoon" : "text-planned"}`}>Phase {p.n} · {p.done ? "réalisée" : "à venir"}</p>
+                  <p className={`text-sm ${p.done ? "text-lagoon" : "text-planned"}`}>Phase {p.n} · {p.done ? "réalisée" : p.n === 5 ? "en cours" : "à venir"}</p>
                   <p className="font-display mt-2 text-lg">{p.title}</p>
                   <p className="mt-1.5 text-sm leading-relaxed text-kelp">{p.text}</p>
                 </li>

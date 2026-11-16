@@ -125,7 +125,8 @@ function Console({ vid }: { vid: string }) {
         <StatusPill tone={linkInfo.tone}>{linkInfo.label}</StatusPill>
         <span className="text-kelp">Dernier contact : {L.last_seen_at ? formatDate(L.last_seen_at) : "jamais"}</span>
         {L.mission ? <Link href={`/missions/mission?id=${L.mission.id}`} className="text-lagoon underline underline-offset-2">{L.mission.ref} en cours</Link> : <span className="text-kelp">Aucune mission en cours</span>}
-        <button className="btn btn-quiet ml-auto py-1.5" onClick={() => setWatch((w) => !w)}>{watch ? "Mettre les flux en pause" : "Reprendre les flux"}</button>
+        <Link href={`/deep/sante?id=${vid}`} className="btn btn-quiet ml-auto py-1.5">Santé du véhicule</Link>
+        <button className="btn btn-quiet py-1.5" onClick={() => setWatch((w) => !w)}>{watch ? "Mettre les flux en pause" : "Reprendre les flux"}</button>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">

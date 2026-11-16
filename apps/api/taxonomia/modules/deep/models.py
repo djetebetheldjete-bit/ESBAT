@@ -174,3 +174,70 @@ class VehicleMedia(Base):
     position_source: Mapped[str] = mapped_column(String(20), default="aucune")
     position_uncertainty_m: Mapped[float | None] = mapped_column(Float)
     note: Mapped[str | None] = mapped_column(Text)
+
+
+HEALTH_SUBSYSTEMS = ("energie", "propulsion", "etancheite", "navigation", "communications", "securite", "capteurs",
+                     "prelevement", "calculateur", "autre")
+HEALTH_LEVELS = ("ok", "attention", "alarme", "defaut")  # du moins au plus grave
+
+
+class HealthReport(Base):
+    """Rapport de santé transmis par le véhicule, conservé tel quel."""
+
+    __tablename__ = "health_reports"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    vehicle_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vehicles.id", ondelete="RESTRICT"), index=True)
+    mission_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("missions.id", ondelete="SET NULL"))
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    measurements: Mapped[list] = mapped_column(JSONB)  # [{subsystem, name, value, unit, status, text}]
+
+
+class HealthLimit(Base):
+    """Seuils d'une mesure, fixés par l'équipe du véhicule avec leur justification (fiche technique, essai)."""
+
+    __tablename__ = "health_limits"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    vehicle_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vehicles.id", ondelete="CASCADE"), index=True)
+    subsystem: Mapped[str] = mapped_column(String(20))
+    name: Mapped[str] = mapped_column(String(80))
+    unit: Mapped[str | None] = mapped_column(String(20))
+    warn_low: Mapped[float | None] = mapped_column(Float)
+    warn_high: Mapped[float | None] = mapped_column(Float)
+    alarm_low: Mapped[float | None] = mapped_column(Float)
+    alarm_high: Mapped[float | None] = mapped_column(Float)
+    justification: Mapped[str] = mapped_column(Text)
+    set_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    set_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class HealthAlert(Base):
+    """Changement d'état d'une mesure vers attention, alarme ou défaut (ou retour à la normale)."""
+
+    __tablename__ = "health_alerts"
+    __table_args__ = (CheckConstraint(_in("level", HEALTH_LEVELS), name="ck_health_alerts_level"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    vehicle_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vehicles.id", ondelete="RESTRICT"), index=True)
+    report_id: Mapped[int] = mapped_column(ForeignKey("health_reports.id", ondelete="RESTRICT"))
+    subsystem: Mapped[str] = mapped_column(String(20))
+    name: Mapped[str] = mapped_column(String(80))
+    level: Mapped[str] = mapped_column(String(20))
+    previous_level: Mapped[str | None] = mapped_column(String(20))
+    value: Mapped[float | None] = mapped_column(Float)
+    reason: Mapped[str] = mapped_column(Text)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class HealthAck(Base):
+    """Prise en compte d'une alerte par une personne, avec ce qui a été fait."""
+
+    __tablename__ = "health_acks"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    alert_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("health_alerts.id", ondelete="RESTRICT"), unique=True)
+    note: Mapped[str] = mapped_column(Text)
+    by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
