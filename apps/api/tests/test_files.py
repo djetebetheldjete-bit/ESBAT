@@ -33,3 +33,17 @@ def test_formats_et_roles(client, db):
     r = client.post("/api/files", files={"file": ("a.png", b"\x89PNG", "image/png")}, headers=auth(etu))
     assert r.status_code == 403
     assert client.get("/api/files").status_code == 401
+
+
+def test_depot_desactive_sans_stockage_permanent(client, db, monkeypatch):
+    import io
+
+    from test_phase2 import _user
+
+    from taxonomia.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "uploads_enabled", False)
+    tok = _user(client, db, "chercheur", "demo@example.org")
+    r = client.post("/api/files", files={"file": ("a.png", io.BytesIO(b"x" * 10), "image/png")},
+                    headers={"Authorization": f"Bearer {tok}"})
+    assert r.status_code == 503 and "démonstration" in r.json()["detail"]

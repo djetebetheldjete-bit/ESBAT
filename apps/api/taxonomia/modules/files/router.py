@@ -46,6 +46,10 @@ def store_upload(db: Session, file: UploadFile, description: str | None, uploade
                  kinds: tuple[str, ...] | None = None) -> StoredFile:
     """Conserve un fichier sous son empreinte SHA-256, en lecture seule. L'appelant valide la transaction."""
     s = get_settings()
+    if not s.uploads_enabled:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
+                            "Dépôt de fichiers désactivé sur la version de démonstration : elle n'a pas de stockage "
+                            "permanent, et un fichier original ne doit jamais être perdu.")
     name = Path(file.filename or "fichier").name[:300]
     ext = Path(name).suffix.lower()
     if ext not in _BY_EXT or (kinds and _BY_EXT[ext][0] not in kinds):

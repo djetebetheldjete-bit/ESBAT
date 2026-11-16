@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     # stockage d'objets compatible S3 prévu ensuite : l'interface de stockage est la même.
     storage_dir: str = str(_REPO_ROOT / "data" / "files")
     max_upload_mb: int = 200
+    # False sur un hébergement sans stockage permanent (version de démonstration) : on refuse les dépôts plutôt
+    # que de perdre des fichiers originaux au premier redémarrage.
+    uploads_enabled: bool = True
 
     # Sources scientifiques. Aucune clé n'est nécessaire pour WoRMS et OBIS.
     worms_api: str = "https://www.marinespecies.org/rest"

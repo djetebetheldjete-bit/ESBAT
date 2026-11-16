@@ -1,0 +1,63 @@
+# Version de démonstration GRATUITE de TAXONOMIA AI sur Render (0 $).
+# Limites, affichées sur le site par un bandeau :
+#   - base PostgreSQL gratuite : supprimée par Render 30 jours après sa création (+ 14 jours de grâce) ;
+#   - aucun disque : le dépôt de fichiers est désactivé (UPLOADS_ENABLED=false) pour ne jamais perdre d'original ;
+#   - services gratuits mis en veille après 15 minutes sans visite (réveil d'environ une minute) ;
+#   - les 750 heures gratuites mensuelles sont partagées avec les autres services gratuits du compte.
+# La version complète est décrite dans render.yaml.
+
+databases:
+  - name: taxonomia-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "16"
+    databaseName: taxonomia
+    user: taxonomia
+    ipAllowList: []
+
+services:
+  - type: web
+    name: taxonomia-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    autoDeploy: false
+    dockerContext: .
+    dockerfilePath: ./apps/api/Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: taxonomia-db
+          property: connectionString
+      - key: ENVIRONMENT
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TAXONOMIA_EMBEDDED_WORKER
+        value: "true"
+      - key: UPLOADS_ENABLED
+        value: "false"
+      - key: STORAGE_DIR
+        value: /app/data/files
+      - key: PORT
+        value: "8000"
+
+  - type: web
+    name: taxonomia-web
+    runtime: docker
+    plan: free
+    region: frankfurt
+    autoDeploy: false
+    healthCheckPath: /
+    dockerContext: ./apps/web
+    dockerfilePath: ./apps/web/Dockerfile
+    envVars:
+      # Un service gratuit ne reçoit pas de trafic privé : l'interface joint l'API par son adresse publique.
+      # Corrigée après création si Render attribue une autre adresse.
+      - key: API_INTERNAL_URL
+        value: https://taxonomia-api.onrender.com
+      - key: NEXT_PUBLIC_DEMO
+        value: "1"
