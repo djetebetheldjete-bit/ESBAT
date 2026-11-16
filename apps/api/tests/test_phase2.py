@@ -192,3 +192,16 @@ def test_species_difference(client, db):
     assert again["results"]["kind"] == "difference"
     assert client.post("/api/difference", json={"taxon_a": a, "taxon_b": a}, headers=auth(tok)).status_code == 422
     assert db.scalar(select(func.count(Run.id)).where(Run.kind == "difference.comparison")) == 1
+
+
+def test_cle_ncbi_jamais_conservee(client, db, monkeypatch):
+    from taxonomia.core.config import get_settings
+    from taxonomia.modules.sources.models import SourceCache, SourceCall
+
+    monkeypatch.setattr(get_settings(), "ncbi_api_key", "CLE-SECRETE-123")
+    tok, a, b = _setup(client, db, occurrences=False)
+    urls = [c.url for c in db.scalars(select(SourceCall).where(SourceCall.source_key == "ncbi"))]
+    urls += [c.url for c in db.scalars(select(SourceCache).where(SourceCache.source_key == "ncbi"))]
+    runs = [str(r.inputs) for r in db.scalars(select(Run).where(Run.kind == "genetics.references"))]
+    assert urls and all("CLE-SECRETE-123" not in u for u in urls + runs)
+    assert any("api_key=%2A%2A%2A" in u or "api_key=***" in u for u in urls)

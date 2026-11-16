@@ -94,10 +94,27 @@ def _full_url(url: str, params: dict | None) -> str:
     return str(httpx.Request("GET", url, params={k: v for k, v in (params or {}).items() if v is not None}).url)
 
 
+# Paramètres secrets (clé NCBI…) : envoyés à la source, jamais écrits dans les journaux, le cache ou la provenance.
+SECRET_PARAMS = {"api_key", "key", "token", "password"}
+
+
+def _masked(url: str, params: dict | None) -> tuple[str, list[str]]:
+    secrets = [str(v) for k, v in (params or {}).items() if k in SECRET_PARAMS and v]
+    shown = {k: ("***" if k in SECRET_PARAMS and v else v) for k, v in (params or {}).items()}
+    return _full_url(url, shown), secrets
+
+
+def _scrub(text: str, secrets: list[str]) -> str:
+    for sec in secrets:
+        text = text.replace(sec, "***")
+    return text
+
+
 def _fetch(db: Session, source_key: str, url: str, params: dict | None, *, parse: str, use_cache: bool,
            missing_codes: set[int] | None, method: str = "GET", data: dict | None = None):
-    full = _full_url(url, params)
-    key = hashlib.sha256((method + " " + full + " " + json.dumps(data or {}, sort_keys=True)).encode()).hexdigest()
+    full = _full_url(url, params)  # adresse réellement appelée
+    shown, secrets = _masked(url, params)  # adresse conservée (journal, cache, provenance)
+    key = hashlib.sha256((method + " " + shown + " " + json.dumps(data or {}, sort_keys=True)).encode()).hexdigest()
     s = get_settings()
     no_content = NO_CONTENT | (missing_codes or set())
     name = source_key.upper()
@@ -112,9 +129,9 @@ def _fetch(db: Session, source_key: str, url: str, params: dict | None, *, parse
     if use_cache and method == "GET":
         hit = db.scalar(select(SourceCache).where(SourceCache.cache_key == key))
         if hit is not None and hit.fetched_at > datetime.now(UTC) - timedelta(hours=s.source_cache_hours):
-            _log_call(source_key=source_key, url=full, status_code=hit.status_code, ok=True,
+            _log_call(source_key=source_key, url=shown, status_code=hit.status_code, ok=True,
                       from_cache=True, size=len(hit.body), sha256=hit.sha256, duration_ms=0)
-            return decode(hit.status_code, hit.body), FetchMeta(source_key, full, hit.status_code, hit.sha256,
+            return decode(hit.status_code, hit.body), FetchMeta(source_key, shown, hit.status_code, hit.sha256,
                                                                 hit.fetched_at, True)
 
     _wait_turn(source_key)
@@ -124,10 +141,10 @@ def _fetch(db: Session, source_key: str, url: str, params: dict | None, *, parse
             r = c.request(method, full, data=data,
                           headers={"Accept": "application/json"} if parse == "json" else None)
     except httpx.HTTPError as exc:
-        _log_call(source_key=source_key, url=full, ok=False, error=f"{type(exc).__name__} : {exc}",
+        _log_call(source_key=source_key, url=shown, ok=False, error=_scrub(f"{type(exc).__name__} : {exc}", secrets),
                   duration_ms=int((time.monotonic() - t0) * 1000))
         raise SourceError(f"{name} est injoignable ({type(exc).__name__}). Réessayez plus tard.") from exc
-    log = {"source_key": source_key, "url": full, "status_code": r.status_code, "size": len(r.content),
+    log = {"source_key": source_key, "url": shown, "status_code": r.status_code, "size": len(r.content),
            "duration_ms": int((time.monotonic() - t0) * 1000)}
     now = datetime.now(UTC)
 
@@ -142,21 +159,21 @@ def _fetch(db: Session, source_key: str, url: str, params: dict | None, *, parse
                 _log_call(**log, ok=False, error="Réponse non JSON")
                 raise SourceError(f"{name} a renvoyé une réponse illisible (JSON attendu).") from exc
     else:
-        _log_call(**log, ok=False, error=r.text[:500])
+        _log_call(**log, ok=False, error=_scrub(r.text[:500], secrets))
         if r.status_code == 429:
             raise SourceError(f"{name} limite le nombre de requêtes : réessayez dans quelques minutes.")
-        raise SourceError(f"{name} a répondu {r.status_code}. {r.text[:200]}".strip())
+        raise SourceError(_scrub(f"{name} a répondu {r.status_code}. {r.text[:200]}", secrets).strip())
 
     digest = hashlib.sha256(body).hexdigest()
     _log_call(**log, ok=True, sha256=digest)
     if method == "GET":
         cached = db.scalar(select(SourceCache).where(SourceCache.cache_key == key))
         if cached is None:
-            cached = SourceCache(cache_key=key, source_key=source_key, url=full)
+            cached = SourceCache(cache_key=key, source_key=source_key, url=shown)
             db.add(cached)
         cached.status_code, cached.body, cached.sha256, cached.fetched_at = r.status_code, body, digest, now
         db.flush()
-    return decode(r.status_code, body), FetchMeta(source_key, full, r.status_code, digest, now, False)
+    return decode(r.status_code, body), FetchMeta(source_key, shown, r.status_code, digest, now, False)
 
 
 def get_json(db: Session, source_key: str, url: str, params: dict | None = None, *,
