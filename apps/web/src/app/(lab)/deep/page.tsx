@@ -11,7 +11,7 @@ import { useAuth } from "@/lib/auth";
 import { useApi } from "@/lib/hooks";
 
 interface Telemetry { id: number; recorded_at: string; received_at: string; depth_m: number | null; lat: number | null; lon: number | null; position_source: string; position_uncertainty_m: number | null; heading_deg: number | null; battery_pct: number | null; temperature_c: number | null; salinity_psu: number | null; state: string | null }
-interface Vehicle { id: string; name: string; status: string; max_depth_m: number | null; endurance_h: number | null; sensors: string[]; navigation: string[]; notes: string | null; has_key: boolean; key_created_at: string | null; last_seen_at: string | null; active_mission: { id: string; ref: string } | null; last_telemetry: Telemetry | null }
+interface Vehicle { id: string; name: string; status: string; max_depth_m: number | null; endurance_h: number | null; arms: number; tethered: boolean; sensors: string[]; navigation: string[]; notes: string | null; has_key: boolean; key_created_at: string | null; last_seen_at: string | null; active_mission: { id: string; ref: string } | null; last_telemetry: Telemetry | null }
 interface CatalogueItem { kind: string; safety_class: string; label: string; params: Record<string, { type: string; min: number; max: number }> }
 interface Cmd { id: string; ref: string; kind: string; label: string; safety_class: string; params: Record<string, number>; reason: string; status: string; status_label: string; vehicle: string; mission: string | null; requested_by: string; requested_by_id: string | null; authorized_by: string | null; expires_at: string; vehicle_response: string | null; created_at: string }
 interface SampleRow { id: string; ref: string; label: string; kind: string; collected_at: string; lat: number | null; lon: number | null; position_source: string; depth_m: number | null; collector: string; mission: { id: string; ref: string } | null; holder: string | null; last_action: string | null; destroyed: boolean }
@@ -43,7 +43,7 @@ function Vehicles({ data, reload }: { data: Vehicle[]; reload: () => void }) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const list = (k: string) => String(f.get(k) ?? "").split(",").map((x) => x.trim()).filter(Boolean);
-    const body = { name: f.get("name"), status: f.get("status"), max_depth_m: num(f.get("max_depth_m")), endurance_h: num(f.get("endurance_h")), sensors: list("sensors"), navigation: list("navigation"), notes: f.get("notes") || null };
+    const body = { name: f.get("name"), status: f.get("status"), max_depth_m: num(f.get("max_depth_m")), endurance_h: num(f.get("endurance_h")), arms: num(f.get("arms")) ?? 0, tethered: f.get("tethered") === "on", sensors: list("sensors"), navigation: list("navigation"), notes: f.get("notes") || null };
     setErr(null);
     try {
       await api(edit === "new" ? "/deep/vehicles" : `/deep/vehicles/${(edit as Vehicle).id}`, { method: edit === "new" ? "POST" : "PUT", body: JSON.stringify(body) });
@@ -68,7 +68,7 @@ function Vehicles({ data, reload }: { data: Vehicle[]; reload: () => void }) {
       <ul className="grid gap-4 md:grid-cols-2">{data.map((v) => (
         <li key={v.id} className="rounded-md border border-shelf p-4 text-sm">
           <div className="flex items-baseline justify-between gap-3"><span className="font-display text-lg">{v.name}</span><StatusPill tone={v.status === "operationnel" ? "ok" : v.status === "retire" ? "muted" : "wait"}>{V_STATUS[v.status]}</StatusPill></div>
-          <p className="mt-1 text-kelp">Profondeur certifiée : {v.max_depth_m ? `${v.max_depth_m} m` : "non renseignée"} · autonomie : {v.endurance_h ? `${v.endurance_h} h` : "non renseignée"}</p>
+          <p className="mt-1 text-kelp">Profondeur certifiée : {v.max_depth_m ? `${v.max_depth_m} m` : "non renseignée"} · autonomie : {v.endurance_h ? `${v.endurance_h} h` : "non renseignée"} · {v.arms} bras · {v.tethered ? "relié par câble (ROV)" : "autonome (AUV)"}</p>
           {v.sensors.length > 0 && <p className="mt-1">Capteurs : {v.sensors.join(", ")}</p>}
           {v.navigation.length > 0 && <p>Navigation : {v.navigation.join(", ")}</p>}
           <p className="mt-2 text-xs text-kelp">Passerelle : {v.has_key ? `clé créée le ${formatDate(v.key_created_at)}` : "pas de clé"} · dernier contact : {v.last_seen_at ? formatDate(v.last_seen_at) : "jamais"}
@@ -90,6 +90,8 @@ function Vehicles({ data, reload }: { data: Vehicle[]; reload: () => void }) {
           <label><span className="mb-1 block text-kelp">Statut</span><select name="status" className="field" defaultValue={e?.status ?? "en_conception"}>{Object.entries(V_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
           <label><span className="mb-1 block text-kelp">Profondeur certifiée (m), mesurée en essais</span><input name="max_depth_m" inputMode="decimal" className="field" defaultValue={e?.max_depth_m ?? ""} /></label>
           <label><span className="mb-1 block text-kelp">Autonomie (h)</span><input name="endurance_h" inputMode="decimal" className="field" defaultValue={e?.endurance_h ?? ""} /></label>
+          <label><span className="mb-1 block text-kelp">Bras robotisés installés</span><input name="arms" inputMode="numeric" className="field" defaultValue={e?.arms ?? 0} /></label>
+          <label className="flex items-center gap-2 pt-6"><input type="checkbox" name="tethered" defaultChecked={e?.tethered} /> Relié par câble (mode ROV : vidéo en direct possible)</label>
           <label><span className="mb-1 block text-kelp">Capteurs (séparés par des virgules)</span><input name="sensors" className="field" defaultValue={e?.sensors.join(", ")} /></label>
           <label><span className="mb-1 block text-kelp">Navigation (séparés par des virgules)</span><input name="navigation" className="field" defaultValue={e?.navigation.join(", ")} /></label>
           <label className="sm:col-span-2"><span className="mb-1 block text-kelp">Notes</span><textarea name="notes" rows={2} className="field" defaultValue={e?.notes ?? ""} /></label>

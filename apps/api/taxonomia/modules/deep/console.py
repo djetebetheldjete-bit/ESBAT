@@ -149,7 +149,8 @@ def live(vid: uuid.UUID, db: Session = Depends(get_db), user: User = Depends(mem
         Command.vehicle_id == v.id, Command.status.in_(("en_attente_autorisation", "autorisee", "transmise")),
         Command.expires_at > now)) or 0
     return {"vehicle": {"id": str(v.id), "name": v.name, "status": v.status, "max_depth_m": v.max_depth_m,
-                        "cameras": v.cameras or [], "has_key": bool(v.key_hash)},
+                        "cameras": v.cameras or [], "has_key": bool(v.key_hash),
+                        "arms": v.arms, "tethered": v.tethered},
             "link": link, "last_seen_at": v.last_seen_at, "server_time": now,
             "telemetry": _telemetry_view(last) if last else None,
             "mission": {"id": str(mission.id), "ref": f"MIS-{mission.number:04d}", "title": mission.title,

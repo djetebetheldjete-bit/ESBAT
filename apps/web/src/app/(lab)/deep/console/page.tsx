@@ -11,7 +11,7 @@ import { useAuth } from "@/lib/auth";
 import { useApi } from "@/lib/hooks";
 
 interface Live {
-  vehicle: { id: string; name: string; status: string; max_depth_m: number | null; cameras: Camera[]; has_key: boolean };
+  vehicle: { id: string; name: string; status: string; max_depth_m: number | null; cameras: Camera[]; has_key: boolean; arms: number; tethered: boolean };
   link: "connecte" | "intermittent" | "silencieux" | "jamais"; last_seen_at: string | null; server_time: string;
   telemetry: { recorded_at: string; depth_m: number | null; lat: number | null; lon: number | null; position_source: string; position_uncertainty_m: number | null; heading_deg: number | null; battery_pct: number | null; temperature_c: number | null; salinity_psu: number | null; state: string | null } | null;
   mission: { id: string; ref: string; title: string; waypoints: number } | null;
@@ -40,7 +40,7 @@ function Instrument({ label, value, unit }: { label: string; value: string; unit
   );
 }
 
-function CommandItem({ c, vehicleId, cameras, onSent }: { c: CatalogueItem; vehicleId: string; cameras: Camera[]; onSent: () => void }) {
+function CommandItem({ c, vehicleId, cameras, arms, onSent }: { c: CatalogueItem; vehicleId: string; cameras: Camera[]; arms: number; onSent: () => void }) {
   const [open, setOpen] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   async function send(e: React.FormEvent<HTMLFormElement>) {
@@ -55,7 +55,10 @@ function CommandItem({ c, vehicleId, cameras, onSent }: { c: CatalogueItem; vehi
   return (
     <form onSubmit={send} className="space-y-2 rounded-md border border-shelf p-3 text-sm">
       <p className="font-medium">{c.label}</p>
-      {Object.entries(c.params).map(([p, s]) => p === "camera" ? (
+      {Object.entries(c.params).map(([p, s]) => p === "bras" ? (
+        <label key={p} className="block"><span className="mb-1 block text-xs text-kelp">Bras</span>
+          <select name={p} className="field">{Array.from({ length: arms }, (_, i) => <option key={i} value={i + 1}>Bras {i + 1}</option>)}</select></label>
+      ) : p === "camera" ? (
         <label key={p} className="block"><span className="mb-1 block text-xs text-kelp">Caméra</span>
           <select name={p} className="field">{cameras.map((cam, i) => <option key={cam.key} value={i + 1}>{cam.label}</option>)}</select></label>
       ) : (
@@ -140,7 +143,7 @@ function Console({ vid }: { vid: string }) {
               {L.vehicle.cameras.map((c) => <CameraPlayer key={c.key} cam={c} active={watch} />)}
             </div>
           )}
-          <p className="mt-3 text-xs text-kelp">Vidéo en direct seulement si le véhicule est relié par câble (mode ROV) ou en surface : sous l’eau, la liaison acoustique ne porte que quelques kilobits par seconde. En plongée autonome, les images arrivent dans « Médias reçus » quand la liaison le permet ou après la remontée.</p>
+          <p className="mt-3 text-xs text-kelp">{L.vehicle.tethered ? "Véhicule déclaré relié par câble : la vidéo en direct dépend du flux publié par la station de surface. " : ""}Vidéo en direct seulement si le véhicule est relié par câble (mode ROV) ou en surface : sous l’eau, la liaison acoustique ne porte que quelques kilobits par seconde. En plongée autonome, les images arrivent dans « Médias reçus » quand la liaison le permet ou après la remontée.</p>
         </section>
 
         <aside className="space-y-8">
@@ -167,13 +170,13 @@ function Console({ vid }: { vid: string }) {
             {!operator ? <p className="mt-2 text-sm text-kelp">Les commandes sont réservées aux chercheurs et aux administrateurs.</p>
               : !L.vehicle.has_key || !["essais", "operationnel"].includes(L.vehicle.status) ? <p className="mt-2 text-sm text-kelp">Ce véhicule ne peut pas recevoir de commandes (statut « {L.vehicle.status} » ou clé de passerelle absente).</p>
               : Object.entries(CLASS).map(([k, info]) => {
-                const items = (cat.data ?? []).filter((c) => c.safety_class === k && (c.params.camera === undefined || L.vehicle.cameras.length > 0));
+                const items = (cat.data ?? []).filter((c) => c.safety_class === k && (c.params.camera === undefined || L.vehicle.cameras.length > 0) && (c.params.bras === undefined || L.vehicle.arms > 0));
                 const blocked = k !== "information" && !L.mission;
                 return (
                   <div key={k} className="mt-4">
                     <p className="text-sm">{info.label}</p>
                     <p className="text-xs text-kelp">{blocked ? "Disponible pendant une mission en cours." : info.help}</p>
-                    {!blocked && <div className="mt-2 space-y-1.5">{items.map((c) => <CommandItem key={c.kind} c={c} vehicleId={vid} cameras={L.vehicle.cameras} onSent={() => { cmds.reload(); live.reload(); }} />)}</div>}
+                    {!blocked && <div className="mt-2 space-y-1.5">{items.map((c) => <CommandItem key={c.kind} c={c} vehicleId={vid} cameras={L.vehicle.cameras} arms={L.vehicle.arms} onSent={() => { cmds.reload(); live.reload(); }} />)}</div>}
                   </div>
                 );
               })}

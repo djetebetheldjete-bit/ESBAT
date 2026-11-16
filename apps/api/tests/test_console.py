@@ -60,3 +60,20 @@ def test_media_transmis_par_le_vehicule(client, db):
     assert len(media) == 1 and media[0]["kind"] == "image" and media[0]["mission_id"] == mid
     assert client.get(f"/api/files/{media[0]['file_id']}/download", headers=auth(tok)).content == PNG
     assert client.get(f"/api/deep/vehicles/{vid}/live", headers=auth(tok)).json()["link"] == "connecte"
+
+
+def test_deux_bras_robotises(client, db):
+    tok, admin, boss, vid, key, mid = _running_mission(client, db)
+    body = {"vehicle_id": vid, "kind": "deployer_bras", "params": {"bras": 1}, "reason": "Déployer le bras gauche."}
+    r = client.post("/api/deep/commands", json=body, headers=auth(boss))
+    assert r.status_code == 422 and "0 bras" in r.text  # aucun bras déclaré
+    v = client.get("/api/deep/vehicles", headers=auth(admin)).json()[0]
+    upd = {k: v[k] for k in ("name", "status", "max_depth_m", "endurance_h", "sensors", "navigation", "notes")}
+    r = client.put(f"/api/deep/vehicles/{vid}", json={**upd, "arms": 2, "tethered": True}, headers=auth(admin))
+    assert r.status_code == 200 and r.json()["arms"] == 2 and r.json()["tethered"] is True
+    r = client.post("/api/deep/commands", json=body, headers=auth(boss))
+    assert r.json()["status"] == "en_attente_autorisation"
+    grab = {**body, "kind": "prelever_specimen", "params": {"bras": 3, "logement": 1}}
+    assert client.post("/api/deep/commands", json=grab, headers=auth(boss)).status_code == 422
+    grab["params"]["bras"] = 2
+    assert client.post("/api/deep/commands", json=grab, headers=auth(boss)).status_code == 201

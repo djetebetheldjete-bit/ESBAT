@@ -10,7 +10,19 @@ import uuid
 from datetime import datetime
 
 from geoalchemy2 import Geometry
-from sqlalchemy import BigInteger, CheckConstraint, DateTime, Float, ForeignKey, Integer, Sequence, String, Text, func
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    Sequence,
+    String,
+    Text,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -42,6 +54,8 @@ class Vehicle(Base):
     status: Mapped[str] = mapped_column(String(20), default="en_conception")
     max_depth_m: Mapped[float | None] = mapped_column(Float)  # profondeur certifiée, pas visée
     endurance_h: Mapped[float | None] = mapped_column(Float)
+    arms: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # bras robotisés installés
+    tethered: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")  # câble (mode ROV)
     sensors: Mapped[list] = mapped_column(JSONB, default=list)
     navigation: Mapped[list] = mapped_column(JSONB, default=list)
     # [{key, label, position, protocol, url, notes}] : flux déclarés par l'équipe du véhicule, jamais inventés

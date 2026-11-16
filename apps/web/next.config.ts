@@ -2,7 +2,9 @@ import type { NextConfig } from "next";
 
 // L'API n'est jamais appelée directement par le navigateur : toutes les requêtes passent par
 // /api/* (même origine), ce qui permet un cookie de session httpOnly + SameSite=strict.
-const API_INTERNAL_URL = process.env.API_INTERNAL_URL ?? "http://localhost:8000";
+// Render fournit l'adresse privée de l'API sous la forme « hôte:port » (sans schéma) : http:// est alors ajouté.
+const RAW_API_URL = process.env.API_INTERNAL_URL || "http://localhost:8000";
+const API_INTERNAL_URL = /^https?:\/\//.test(RAW_API_URL) ? RAW_API_URL : `http://${RAW_API_URL}`;
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },

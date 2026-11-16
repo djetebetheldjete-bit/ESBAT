@@ -2,17 +2,18 @@
 # Rien n'est créé tant que ce fichier n'est pas appliqué depuis le tableau de bord Render, avec accord explicite.
 #
 # Coût mensuel prévu (tarifs publiés par Render, à vérifier au moment de l'application) :
-#   base PostgreSQL « basic-256mb »   6 $
-#   API « starter » (worker intégré)  7 $
-#   disque de 10 Go pour les fichiers originaux  2,50 $
-#   interface « free »                0 $ (se met en veille sans visite : premier chargement lent)
-#   total                            15,50 $ par mois environ
+#   base PostgreSQL « basic-256mb »                 6,00 $
+#   stockage de la base, 5 Go à 0,30 $/Go           1,50 $
+#   API « starter » (worker intégré)                7,00 $
+#   disque de 10 Go pour les fichiers originaux     2,50 $ (0,25 $/Go)
+#   interface « free »                              0,00 $ (veille après 15 min sans visite)
+#   total fixe                                     17,00 $ par mois
+# Variable : bande passante sortante au-delà de 5 Go/mois (offre Hobby) à 0,15 $/Go ; minutes de
+# construction au-delà de 500/mois à 5 $ les 1 000. Déploiements manuels (autoDeploy: false) pour les maîtriser.
 #
 # Après application :
 #   1. Shell de l'API : python -m taxonomia.cli create-admin --email … --name …
 #   2. Shell de l'API : python -m taxonomia.cli check-sources   (premier test réel des six bases)
-#   3. Si l'adresse publique de l'API n'est pas https://taxonomia-api.onrender.com, corriger
-#      API_INTERNAL_URL de l'interface puis la redéployer.
 # Les identifiants (NCBI, GBIF) se saisissent dans le tableau de bord Render, jamais dans ce fichier.
 
 databases:
@@ -20,6 +21,7 @@ databases:
     plan: basic-256mb
     region: frankfurt          # région Render la plus proche du golfe de Guinée
     postgresMajorVersion: "16"
+    diskSizeGB: 5
     databaseName: taxonomia
     user: taxonomia
     ipAllowList: []            # accessible uniquement depuis les services Render
@@ -30,6 +32,7 @@ services:
     runtime: docker
     plan: starter
     region: frankfurt
+    autoDeploy: false
     dockerContext: .
     dockerfilePath: ./apps/api/Dockerfile
     healthCheckPath: /health
@@ -68,9 +71,15 @@ services:
     runtime: docker
     plan: free
     region: frankfurt
+    autoDeploy: false
     dockerContext: ./apps/web
     dockerfilePath: ./apps/web/Dockerfile
     envVars:
-      # Lu au moment de la construction (redirections /api/* de Next.js)
+      # Adresse privée de l'API (« hôte:port », réseau interne de Render, même région), lue à la
+      # construction pour les redirections /api/* de Next.js. Un service gratuit peut envoyer des requêtes
+      # privées vers un service payant de la même région.
       - key: API_INTERNAL_URL
-        value: https://taxonomia-api.onrender.com
+        fromService:
+          type: web
+          name: taxonomia-api
+          property: hostport

@@ -66,8 +66,10 @@ COMMANDS: dict[str, tuple[str, str, dict]] = {
     "remonter": ("navigation", "Interrompre la plongée et remonter en surface", {}),
     "filtrer_eau": ("actionneur", "Filtrer de l'eau pour l'ADN environnemental",
                     {"volume_l": (float, 0.1, 50.0), "filtre": (int, 1, 48)}),
-    "deployer_bras": ("actionneur", "Déployer le bras de prélèvement", {}),
-    "prelever_specimen": ("actionneur", "Saisir un spécimen avec le bras", {"logement": (int, 1, 48)}),
+    "deployer_bras": ("actionneur", "Déployer un bras robotisé", {"bras": (int, 1, 4)}),
+    "replier_bras": ("actionneur", "Replier un bras robotisé en position de transport", {"bras": (int, 1, 4)}),
+    "prelever_specimen": ("actionneur", "Saisir un spécimen avec un bras et le ranger",
+                          {"bras": (int, 1, 4), "logement": (int, 1, 48)}),
 }
 STATUS_LABELS = {"en_attente_autorisation": "En attente d'une seconde autorisation", "autorisee": "Autorisée",
                  "transmise": "Relevée par le véhicule", "acquittee": "Exécutée selon le véhicule",
@@ -94,6 +96,8 @@ class VehicleIn(BaseModel):
     status: str = "en_conception"
     max_depth_m: float | None = Field(default=None, gt=0, le=11000)
     endurance_h: float | None = Field(default=None, gt=0, le=10000)
+    arms: int = Field(default=0, ge=0, le=4)
+    tethered: bool = False
     sensors: list[str] = Field(default_factory=list, max_length=40)
     navigation: list[str] = Field(default_factory=list, max_length=20)
     notes: str | None = Field(default=None, max_length=5000)
@@ -110,7 +114,8 @@ def _vehicle_view(db: Session, v: Vehicle) -> dict:
     last = db.scalar(select(Telemetry).where(Telemetry.vehicle_id == v.id).order_by(Telemetry.recorded_at.desc()))
     mission = db.scalar(select(Mission).where(Mission.vehicle_id == v.id, Mission.status == "en_cours"))
     return {"id": str(v.id), "name": v.name, "status": v.status, "max_depth_m": v.max_depth_m,
-            "endurance_h": v.endurance_h, "sensors": v.sensors, "navigation": v.navigation, "notes": v.notes,
+            "endurance_h": v.endurance_h, "arms": v.arms, "tethered": v.tethered, "sensors": v.sensors,
+            "navigation": v.navigation, "notes": v.notes,
             "cameras": v.cameras or [], "has_key": bool(v.key_hash), "key_created_at": v.key_created_at,
             "last_seen_at": v.last_seen_at,
             "active_mission": {"id": str(mission.id), "ref": f"MIS-{mission.number:04d}"} if mission else None,
@@ -321,6 +326,8 @@ def _check_params(kind: str, params: dict, mission: Mission | None, vehicle: Veh
         raise HTTPException(422, "Ce point de passage n'existe pas dans la mission")
     if "camera" in out and vehicle is not None and out["camera"] > len(vehicle.cameras or []):
         raise HTTPException(422, "Cette caméra n'est pas déclarée pour ce véhicule")
+    if "bras" in out and vehicle is not None and out["bras"] > (vehicle.arms or 0):
+        raise HTTPException(422, f"Ce véhicule déclare {vehicle.arms or 0} bras robotisé(s)")
     return out
 
 
