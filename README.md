@@ -129,6 +129,16 @@ taxonomia-ai/
     └── web/                    Next.js 15, React 19, Tailwind 4, MapLibre
 ```
 
+## Mettre en ligne sur Render
+
+Le fichier `render.yaml` décrit l'hébergement : base PostgreSQL (PostGIS), API avec worker intégré et disque pour
+les fichiers originaux, interface. Coût prévu d'environ 15,50 $ par mois (détail dans le fichier). L'offre gratuite
+n'est pas retenue pour l'API : son système de fichiers est effacé à chaque redémarrage, ce qui perdrait les
+fichiers originaux.
+
+Rien n'est créé sans application explicite du Blueprint dans le tableau de bord Render. Ensuite : créer
+l'administrateur et lancer `check-sources` depuis le shell de l'API.
+
 ## Lancer avec Docker
 
 ```bash

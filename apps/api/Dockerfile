@@ -20,7 +20,8 @@ COPY apps/api/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN useradd --system --uid 10001 taxonomia && mkdir -p /app/data/files \
     && chown -R taxonomia /app/data/files \
     && chmod +x /usr/local/bin/docker-entrypoint.sh
-USER taxonomia
+# Le conteneur démarre en root uniquement pour donner le disque monté (Render, volume Docker) à l'utilisateur
+# taxonomia ; l'entrypoint abandonne aussitôt ces droits (setpriv) avant les migrations et l'API.
 
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \

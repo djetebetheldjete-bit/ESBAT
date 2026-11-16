@@ -1,0 +1,76 @@
+# Mise en ligne de TAXONOMIA AI sur Render (Blueprint).
+# Rien n'est créé tant que ce fichier n'est pas appliqué depuis le tableau de bord Render, avec accord explicite.
+#
+# Coût mensuel prévu (tarifs publiés par Render, à vérifier au moment de l'application) :
+#   base PostgreSQL « basic-256mb »   6 $
+#   API « starter » (worker intégré)  7 $
+#   disque de 10 Go pour les fichiers originaux  2,50 $
+#   interface « free »                0 $ (se met en veille sans visite : premier chargement lent)
+#   total                            15,50 $ par mois environ
+#
+# Après application :
+#   1. Shell de l'API : python -m taxonomia.cli create-admin --email … --name …
+#   2. Shell de l'API : python -m taxonomia.cli check-sources   (premier test réel des six bases)
+#   3. Si l'adresse publique de l'API n'est pas https://taxonomia-api.onrender.com, corriger
+#      API_INTERNAL_URL de l'interface puis la redéployer.
+# Les identifiants (NCBI, GBIF) se saisissent dans le tableau de bord Render, jamais dans ce fichier.
+
+databases:
+  - name: taxonomia-db
+    plan: basic-256mb
+    region: frankfurt          # région Render la plus proche du golfe de Guinée
+    postgresMajorVersion: "16"
+    databaseName: taxonomia
+    user: taxonomia
+    ipAllowList: []            # accessible uniquement depuis les services Render
+
+services:
+  - type: web
+    name: taxonomia-api
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    dockerContext: .
+    dockerfilePath: ./apps/api/Dockerfile
+    healthCheckPath: /health
+    disk:
+      name: fichiers-originaux
+      mountPath: /app/data/files
+      sizeGB: 10
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: taxonomia-db
+          property: connectionString
+      - key: ENVIRONMENT
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TAXONOMIA_EMBEDDED_WORKER
+        value: "true"
+      - key: STORAGE_DIR
+        value: /app/data/files
+      - key: PORT
+        value: "8000"
+      - key: CONTACT_EMAIL
+        sync: false
+      - key: NCBI_API_KEY
+        sync: false
+      - key: GBIF_USERNAME
+        sync: false
+      - key: GBIF_PASSWORD
+        sync: false
+
+  - type: web
+    name: taxonomia-web
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerContext: ./apps/web
+    dockerfilePath: ./apps/web/Dockerfile
+    envVars:
+      # Lu au moment de la construction (redirections /api/* de Next.js)
+      - key: API_INTERNAL_URL
+        value: https://taxonomia-api.onrender.com
