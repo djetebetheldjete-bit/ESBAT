@@ -111,8 +111,19 @@ jobs:
           cmp /tmp/specimen.png /tmp/back.png && echo "fichier identique après redémarrage"
           sudo ls -ln /srv/disque | head
       - name: Test réel des six sources scientifiques (connecteurs de la plateforme)
+        id: sources
+        continue-on-error: true
         run: docker exec api python -m taxonomia.cli verify-sources --max 20
+      - name: Diagnostic BOLD (même adresse, client curl standard)
+        if: always()
+        run: |
+          for u in "https://portal.boldsystems.org/api/query/preprocessor?query=tax:Thunnus" \
+                   "https://portal.boldsystems.org/api/docs"; do
+            code=$(curl -s -o /tmp/bold.html -w "%{http_code}" --max-time 30 "$u"); echo "$code $u"
+            grep -o "<title>[^<]*</title>" /tmp/bold.html | head -1 || true
+          done
       - name: Worker intégré (file d'attente) avec une vraie importation OBIS
+        if: always()
         run: |
           TID=$(curl -fsS --max-time 20 -H "Authorization: Bearer $TOKEN" localhost:3000/api/taxa?q=Thunnus | python3 -c "import json,sys; print(json.load(sys.stdin)['items'][0]['id'])")
           RID=$(curl -fsS --max-time 20 -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"max_records": 10}' \
