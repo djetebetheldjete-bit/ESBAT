@@ -13,8 +13,10 @@ export default function WorldMap({
   height = 420,
   label,
   fit = true,
+  areas,
 }: {
   points: FeatureCollection;
+  areas?: FeatureCollection;
   weight?: string;
   popup?: (props: Record<string, unknown>) => string;
   height?: number;
@@ -28,6 +30,7 @@ export default function WorldMap({
 
   useEffect(() => {
     let disposed = false;
+    let ro: ResizeObserver | null = null;
     (async () => {
       const [maplibre, topo, landTopo] = await Promise.all([
         import("maplibre-gl"),
@@ -55,6 +58,11 @@ export default function WorldMap({
       });
       m.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
       m.on("load", () => {
+        if (areas) {
+          m.addSource("areas", { type: "geojson", data: areas });
+          m.addLayer({ id: "areas-fill", type: "fill", source: "areas", paint: { "fill-color": "#ff6a2b", "fill-opacity": 0.1 } });
+          m.addLayer({ id: "areas-line", type: "line", source: "areas", paint: { "line-color": "#ff6a2b", "line-width": 1.6 } });
+        }
         m.addSource("pts", { type: "geojson", data: points });
         m.addLayer({
           id: "pts",
@@ -80,12 +88,16 @@ export default function WorldMap({
         });
         m.on("mouseenter", "pts", () => (m.getCanvas().style.cursor = "pointer"));
         m.on("mouseleave", "pts", () => (m.getCanvas().style.cursor = ""));
-        if (fit) fitTo(m, points);
+        if (fit) fitTo(m, areas ? { type: "FeatureCollection", features: [...points.features, ...areas.features] } : points);
       });
       map.current = m;
+      // le conteneur peut changer de taille après la création (mise en page, onglets) : la carte suit
+      ro = new ResizeObserver(() => m.resize());
+      ro.observe(el.current);
     })();
     return () => {
       disposed = true;
+      ro?.disconnect();
       map.current?.remove();
       map.current = null;
     };
@@ -125,13 +137,16 @@ function unwrapAntimeridian(fc: FeatureCollection | { type: "Feature"; geometry:
 }
 
 function fitTo(m: MlMap, fc: FeatureCollection) {
-  const coords = fc.features
-    .map((f) => (f.geometry.type === "Point" ? (f.geometry.coordinates as [number, number]) : null))
-    .filter((c): c is [number, number] => c !== null);
+  const coords = fc.features.flatMap((f): [number, number][] => {
+    const g = f.geometry;
+    if (g.type === "Point") return [g.coordinates as [number, number]];
+    if (g.type === "Polygon") return g.coordinates[0] as [number, number][];
+    return [];
+  });
   if (coords.length === 0) return;
   const xs = coords.map((c) => c[0]);
   const ys = coords.map((c) => c[1]);
-  const pad = 2;
+  const pad = Math.max(0.2, Math.min(2, (Math.max(...xs) - Math.min(...xs) + Math.max(...ys) - Math.min(...ys)) * 0.15));
   m.fitBounds(
     [
       [Math.max(-180, Math.min(...xs) - pad), Math.max(-85, Math.min(...ys) - pad)],

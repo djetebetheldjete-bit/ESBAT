@@ -11,8 +11,10 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from taxonomia.core.db import get_db
+from taxonomia.modules.deep.models import Sample
 from taxonomia.modules.files.models import StoredFile
 from taxonomia.modules.genetics.models import ReferenceSequence
+from taxonomia.modules.missions.models import Mission
 from taxonomia.modules.observations.models import Observation, RadarCandidate
 from taxonomia.modules.runs.models import Run, RunStatus
 from taxonomia.modules.sources.router import source_status
@@ -26,11 +28,8 @@ WORMS_REFRESH_DAYS = 90  # conditions WoRMS : contenu redistribué mis à jour a
 RUN_LABELS = {"worms.import": "Import WoRMS", "obis.occurrences": "Occurrences OBIS",
               "gbif.occurrences": "Occurrences GBIF", "genetics.references": "Séquences de référence",
               "multisense.analysis": "Analyse Multi-Sense", "difference.comparison": "Comparaison d'espèces",
-              "evolution.tree": "Arbre de distances"}
-
-
-def _planned(phase: int, module: str) -> dict:
-    return {"value": None, "planned_phase": phase, "module": module}
+              "evolution.tree": "Arbre de distances",
+              "missions.plan": "Préparation de mission"}
 
 
 @router.get("/summary")
@@ -45,6 +44,8 @@ def summary(db: Session = Depends(get_db)) -> dict:
     n_obs = db.scalar(select(func.count(Observation.id))) or 0
     n_seq = db.scalar(select(func.count(ReferenceSequence.id))) or 0
     n_dossiers = db.scalar(select(func.count(Dossier.id))) or 0
+    n_missions = db.scalar(select(func.count(Mission.id))) or 0
+    n_samples = db.scalar(select(func.count(Sample.id))) or 0
 
     cell = GRID_DEGREES
     gx = (func.floor(func.ST_X(Occurrence.geom) / cell) * cell).label("lon")
@@ -80,7 +81,7 @@ def summary(db: Session = Depends(get_db)) -> dict:
             "occurrences": {"value": n_occ}, "files": {"value": n_files},
             "candidates": {"value": n_radar}, "observations": {"value": n_obs},
             "reference_sequences": {"value": n_seq}, "dossiers": {"value": n_dossiers},
-            "missions": _planned(4, "Ocean Mission Planner"), "samples": _planned(4, "TAXONOMIA DEEP"),
+            "missions": {"value": n_missions}, "samples": {"value": n_samples},
         },
         "distribution": {"cell_degrees": cell, "cells": [{"lon": float(x), "lat": float(y), "count": c}
                                                          for x, y, c in grid],

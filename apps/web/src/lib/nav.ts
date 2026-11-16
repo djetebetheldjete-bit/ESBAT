@@ -8,7 +8,7 @@ export interface NavItem {
 }
 
 /** Phase en cours : les modules des phases suivantes portent la mention de leur phase. */
-export const CURRENT_PHASE = 3;
+export const CURRENT_PHASE = 4;
 
 export const NAV: NavItem[] = [
   { key: "dashboard", label: "Dashboard", href: "/tableau-de-bord", phase: 1 },
@@ -21,7 +21,7 @@ export const NAV: NavItem[] = [
   { key: "ocean-explorer", label: "Ocean Explorer", href: "/explorer", phase: 1 },
   { key: "lab", label: "Scientific Laboratory", href: "/executions", phase: 3 },
   { key: "vault", label: "Evidence Vault", href: "/vault", phase: 3 },
-  { key: "deep", label: "TAXONOMIA DEEP", href: "/module?m=deep", phase: 4 },
+  { key: "deep", label: "TAXONOMIA DEEP", href: "/deep", phase: 4 },
   { key: "admin", label: "Administration", href: "/admin", phase: 1, adminOnly: true },
   { key: "settings", label: "Paramètres", href: "/parametres", phase: 1 },
 ];

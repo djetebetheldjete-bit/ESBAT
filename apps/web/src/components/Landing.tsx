@@ -39,7 +39,7 @@ const PHASES = [
   { n: 1, title: "Fondations", text: "Comptes, catalogue WoRMS et OBIS, tableau de bord, registre des exécutions.", done: true },
   { n: 2, title: "Identifier", text: "Multi-Sense, Unknown Life Radar, Species Difference, séquences GenBank et BOLD.", done: true },
   { n: 3, title: "Comprendre et prouver", text: "Arbres génétiques, hypothèses, Evidence Vault, rapports relus.", done: true },
-  { n: 4, title: "Planifier les missions", text: "Ocean Mission Planner et passerelle logicielle vers TAXONOMIA DEEP.", done: false },
+  { n: 4, title: "Planifier les missions", text: "Ocean Mission Planner, passerelle logicielle vers TAXONOMIA DEEP, suivi des échantillons.", done: true },
   { n: 5, title: "Prototype physique", text: "Construction et essais du véhicule, d’abord en bassin.", done: false },
 ];
 

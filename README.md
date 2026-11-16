@@ -14,7 +14,7 @@ Plan de développement et audit : document « TAXONOMIA AI — audit et plan de 
 - Les coordonnées des espèces protégées sont floutées (cellules de 1°) pour les visiteurs et les étudiants.
 - La reconnaissance par une machine ne remplace ni le taxonomiste ni la description formelle d'une espèce.
 
-## État : phases 1, 2 et 3
+## État : phases 1 à 4
 
 | Fonction | État |
 | --- | --- |
@@ -25,7 +25,7 @@ Plan de développement et audit : document « TAXONOMIA AI — audit et plan de 
 | Cache des réponses et journal de chaque appel (état des connexions sur le tableau de bord) | Opérationnel, testé |
 | Catalogue public, fiche d'espèce, carte des occurrences, protection des espèces sensibles | Opérationnel, testé |
 | Tableau de bord : indicateurs comptés en base, carte, alertes, activité, état des sources | Opérationnel, testé |
-| Ocean Explorer : occurrences par cellule (2°, 5°, 10°) | Opérationnel ; planification de missions en phase 4 |
+| Ocean Explorer : occurrences par cellule (2°, 5°, 10°) | Opérationnel |
 | Fichiers scientifiques originaux (dépôt, empreinte, téléchargement) | Opérationnel, stockage local ; stockage d'objets ensuite |
 | Connecteurs **GBIF** (rapprochement de noms, occurrences), **NCBI** (séquences GenBank, BLAST), **BOLD** (codes-barres), **FathomNet** (images de référence) | Écrits d'après la documentation et les clients officiels, testés contre de faux serveurs |
 | **Multi-Sense** : observation (médias, position, profondeur, température, salinité, morphologie, ADN), espèces candidates, ligne de preuve par ligne de preuve, données manquantes, validation par un taxonomiste autre que l'auteur | Opérationnel, testé ; analyse automatique des images non disponible (aucun modèle validé) |
@@ -35,7 +35,10 @@ Plan de développement et audit : document « TAXONOMIA AI — audit et plan de 
 | **Hypothesis Generator** : hypothèses produites par règles explicites à partir des preuves enregistrées ; rien n'est proposé quand les preuves manquent | Opérationnel, testé |
 | **Evidence Vault** : dossiers (observations, fichiers et empreintes, séquences, analyses, hypothèses, résultats, références DOI, validations, chercheurs, historique), décision sur une hypothèse par une autre personne et seulement au vu d'un résultat enregistré, clôture | Opérationnel, testé ; historiques protégés en base par des déclencheurs PostgreSQL |
 | **Rapport scientifique** PDF et export JSON, mention « BROUILLON — non relu » tant qu'une autre personne n'a pas relu, relecture annulée par toute modification (empreinte SHA-256) | Opérationnel, testé |
-| Ocean Mission Planner, TAXONOMIA DEEP | Phase 4 |
+| **Ocean Mission Planner** : zone, profondeurs, cibles, points de passage ; préparation calculée sur le catalogue (occurrences, cellules sans données, profondeurs publiées, observations et radar) ; approbation par une autre personne ; 9 contrôles avant plongée signés (sécurité signée par un autre que l'auteur) ; véhicule réel exigé pour passer à « prête » | Opérationnel, testé ; bathymétrie, météo et aires protégées non connectées (signalées) |
+| **Passerelle TAXONOMIA DEEP** : registre des véhicules, clé par véhicule (empreinte seule conservée), télémétrie validée message par message (GNSS refusé sous 1 m, incertitude exigée en plongée), commandes en boîte aux lettres : catalogue fermé, motif écrit, double autorisation pour les actionneurs, expiration, refus possible par le véhicule | Opérationnel, testé contre un client de test ; aucun véhicule réel enregistré |
+| **Échantillons** : étiquette, type, position et source, profondeur, conservation, autorisation, chaîne de conservation ajout seul | Opérationnel, testé |
+| Prototype physique de TAXONOMIA DEEP | Phase 5 |
 
 ### Méthodes de la phase 2
 
@@ -50,6 +53,15 @@ Plan de développement et audit : document « TAXONOMIA AI — audit et plan de 
   N3 exige un second marqueur ou spécimen, N4 une relecture ; le mot « nouvelle espèce » n'est jamais employé.
 - **Species Difference** : écart génétique entre espèces (« barcoding gap », Meyer et Paulay 2005).
 - Le marqueur importé est le COI (animaux) : algues, éponges et coraux demandent d'autres marqueurs (à venir).
+
+### Règles de la phase 4
+
+- La plateforme ne pilote rien : elle dépose des commandes autorisées que le véhicule relève, et le véhicule
+  peut refuser. Son système de sécurité indépendant (lest largable, remontée, arrêt des actionneurs) ne dépend
+  d'aucune commande.
+- Pas de GPS ni de radio sous l'eau : en plongée, position par acoustique (USBL, LBL) ou centrale inertielle et
+  loch Doppler, avec incertitude ; liaison par modem acoustique, intermittente.
+- Les journaux de mission, contrôles, commandes, télémétrie et chaîne de conservation sont protégés en base.
 
 ### Méthodes de la phase 3
 
@@ -103,6 +115,8 @@ taxonomia-ai/
 │   │       ├── difference/ Species Difference Engine
     │   │       ├── evolution/  arbres de distances (K2P, Neighbor-Joining)
     │   │       ├── vault/      Evidence Vault, hypothèses, rapport PDF
+    │   │       ├── missions/   Ocean Mission Planner
+    │   │       ├── deep/       véhicules, passerelle, échantillons
     │   │       ├── files/      fichiers scientifiques originaux
     │   │       ├── dashboard/  indicateurs
     │   │       └── platform/   modules et vocabulaire

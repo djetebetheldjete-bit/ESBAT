@@ -2,7 +2,8 @@
 
 import type { FeatureCollection } from "geojson";
 import { useMemo, useState } from "react";
-import { ErrorNote, Loading, PageTitle, Planned } from "@/components/ui";
+import Link from "next/link";
+import { ErrorNote, Loading, PageTitle } from "@/components/ui";
 import WorldMap from "@/components/WorldMap";
 import { useApi } from "@/lib/hooks";
 import { fmtInt, type TaxonSummary } from "@/lib/types";
@@ -30,7 +31,7 @@ export default function ExplorerPage() {
   return (
     <>
       <PageTitle title="Ocean Explorer" intro="Où le catalogue a des occurrences, et où il n’en a pas. Une zone vide signale un manque de données publiées, pas une absence d’espèces.">
-        <p className="mt-3"><Planned phase={4}>Planification de missions d’exploration : phase 4</Planned></p>
+        <p className="mt-3"><Link href="/missions" className="text-lagoon underline underline-offset-2">Ocean Mission Planner</Link> : préparer une mission dans une zone peu documentée.</p>
       </PageTitle>
       <div className="flex flex-wrap items-end gap-4 text-sm">
         <label>
