@@ -100,7 +100,7 @@ export default function Landing() {
       <section className="relative isolate overflow-hidden">
         <div className="absolute inset-0 -z-30 bg-abyss" />
         {/* L'illustration occupe toute la largeur ; le titre remonte sur le récif */}
-        <div className="hero-photo relative -z-20 mx-auto aspect-[16/9] max-h-[88vh] w-full max-w-[1800px] lg:aspect-[1672/860]">
+        <div className="hero-photo relative -z-20 mx-auto aspect-[16/9] max-h-[72vh] w-full max-w-[1800px] lg:aspect-[1672/860]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/images/taxonomia-deep-illustration.webp" alt="Illustration de TAXONOMIA DEEP : sous-marin de recherche à bras robotisés prélevant un corail au-dessus d’un récif"
             className="h-full w-full object-cover object-[50%_35%]" fetchPriority="high" />
@@ -122,9 +122,9 @@ export default function Landing() {
           <Link href="/connexion" className="text-sm text-foam/85 underline-offset-4 hover:text-foam hover:underline">Se connecter</Link>
         </header>
 
-        <div className="relative z-10 mx-auto grid max-w-7xl gap-10 px-5 pb-24 md:px-10 lg:-mt-24 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-end">
+        <div className="relative z-10 mx-auto grid max-w-7xl gap-10 px-5 pb-24 md:px-10 lg:-mt-28 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start">
           <div>
-            <h1 className="font-display text-[clamp(2.6rem,5.4vw,4.8rem)] leading-[0.98] tracking-[-0.03em] [text-shadow:0_2px_24px_rgba(10,13,19,0.7)]">
+            <h1 className="font-display text-[clamp(2.4rem,4.6vw,4.2rem)] leading-[0.98] tracking-[-0.03em] [text-shadow:0_2px_24px_rgba(10,13,19,0.7)]">
               Identifier la vie marine, preuve après preuve.
             </h1>
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-foam/85">
@@ -133,7 +133,7 @@ export default function Landing() {
               TAXONOMIA DEEP, un sous-marin autonome de recherche taxonomique.
             </p>
           </div>
-          <Access />
+          <div className="lg:pt-6"><Access /></div>
         </div>
       </section>
 
