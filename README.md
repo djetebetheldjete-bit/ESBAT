@@ -132,9 +132,13 @@ taxonomia-ai/
 ## Mettre en ligne sur Render
 
 Le fichier `render.yaml` décrit l'hébergement : base PostgreSQL (PostGIS), API avec worker intégré et disque pour
-les fichiers originaux, interface. Coût prévu d'environ 15,50 $ par mois (détail dans le fichier). L'offre gratuite
+les fichiers originaux, interface. Coût fixe prévu de 17 $ par mois (détail dans le fichier). L'offre gratuite
 n'est pas retenue pour l'API : son système de fichiers est effacé à chaque redémarrage, ce qui perdrait les
 fichiers originaux.
+
+Le workflow GitHub `verification` (à chaque envoi sur `main`) rejoue cette configuration sans rien déployer :
+tests sur PostGIS, schéma officiel de `render.yaml`, construction des images, démarrage en production,
+persistance des fichiers, worker intégré, et test réel des six sources (`python -m taxonomia.cli verify-sources`).
 
 Rien n'est créé sans application explicite du Blueprint dans le tableau de bord Render. Ensuite : créer
 l'administrateur et lancer `check-sources` depuis le shell de l'API.
