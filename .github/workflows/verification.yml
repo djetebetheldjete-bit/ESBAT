@@ -13,6 +13,7 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     services:
       db:
         image: postgis/postgis:16-3.4
@@ -46,12 +47,13 @@ jobs:
 
   simulation-render:
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: render.yaml conforme au schéma officiel de Render
         run: |
           pip install check-jsonschema
-          curl -fsSL https://render.com/schema/render.yaml.json -o /tmp/render-schema.json
+          curl -fsSL --max-time 30 https://render.com/schema/render.yaml.json -o /tmp/render-schema.json
           check-jsonschema --schemafile /tmp/render-schema.json render.yaml
       - name: Construction des images (Dockerfile utilisés par Render)
         run: |
@@ -71,19 +73,24 @@ jobs:
             -e TAXONOMIA_EMBEDDED_WORKER=true -e STORAGE_DIR=/app/data/files -e PORT=8000 \
             -e MAX_REFERENCE_SEQUENCES=10 tx-api
           docker run -d --name web --network tx -p 3000:3000 tx-web
-          for i in $(seq 1 90); do curl -fsS localhost:3000/api/health && break; sleep 2; done
-          echo; docker top api
+          ok=0
+          for i in $(seq 1 90); do
+            if curl -fsS --max-time 5 localhost:3000/api/health; then ok=1; break; fi
+            sleep 2
+          done
+          echo; docker ps -a; docker top api || true
+          if [ $ok = 0 ]; then docker logs api 2>&1 | tail -60; docker logs web 2>&1 | tail -30; exit 1; fi
       - name: Interface, API et base communiquent ; PostGIS actif
         run: |
-          curl -fsS localhost:3000/api/health | tee /tmp/health.json; echo
+          curl -fsS --max-time 20 localhost:3000/api/health | tee /tmp/health.json; echo
           python3 -c "import json; h=json.load(open('/tmp/health.json')); assert h['database']=='ok' and h['postgis'], h"
-          curl -fsS localhost:3000/ | grep -q "TAXONOMIA" && echo "page d'accueil servie"
+          curl -fsS --max-time 20 localhost:3000/ | grep -q "TAXONOMIA" && echo "page d'accueil servie"
           docker exec api python -c "from taxonomia.core.db import SessionLocal; from sqlalchemy import text; s=SessionLocal(); print('PostGIS', s.execute(text('select postgis_full_version()')).scalar()[:60]); print('migration', s.execute(text('select version_num from alembic_version')).scalar())"
       - name: Compte, session sécurisée, dépôt d'un fichier original
         run: |
           docker exec -e TAXONOMIA_ADMIN_PASSWORD='Verification-Render-2026!' api \
             python -m taxonomia.cli create-admin --email verification@example.org --name Verification
-          curl -fsS -D /tmp/login.h -H 'Content-Type: application/json' \
+          curl -fsS --max-time 20 -D /tmp/login.h -H 'Content-Type: application/json' \
             -d '{"email":"verification@example.org","password":"Verification-Render-2026!"}' \
             localhost:3000/api/auth/login -o /tmp/login.json
           grep -i "set-cookie" /tmp/login.h
@@ -91,27 +98,27 @@ jobs:
           TOKEN=$(python3 -c "import json; print(json.load(open('/tmp/login.json'))['access_token'])")
           echo "TOKEN=$TOKEN" >> $GITHUB_ENV
           head -c 300000 /dev/urandom > /tmp/specimen.png
-          curl -fsS -H "Authorization: Bearer $TOKEN" -F file=@/tmp/specimen.png localhost:3000/api/files \
+          curl -fsS --max-time 20 -H "Authorization: Bearer $TOKEN" -F file=@/tmp/specimen.png localhost:3000/api/files \
             -o /tmp/file.json
           cat /tmp/file.json; echo
           sha256sum /tmp/specimen.png
       - name: Persistance des fichiers après redémarrage du serveur
         run: |
           docker restart api
-          for i in $(seq 1 90); do curl -fsS localhost:3000/api/health >/dev/null && break; sleep 2; done
+          for i in $(seq 1 90); do curl -fsS --max-time 20 localhost:3000/api/health >/dev/null && break; sleep 2; done
           ID=$(python3 -c "import json; print(json.load(open('/tmp/file.json'))['id'])")
-          curl -fsS -H "Authorization: Bearer $TOKEN" localhost:3000/api/files/$ID/download -o /tmp/back.png
+          curl -fsS --max-time 20 -H "Authorization: Bearer $TOKEN" localhost:3000/api/files/$ID/download -o /tmp/back.png
           cmp /tmp/specimen.png /tmp/back.png && echo "fichier identique après redémarrage"
           sudo ls -ln /srv/disque | head
       - name: Test réel des six sources scientifiques (connecteurs de la plateforme)
         run: docker exec api python -m taxonomia.cli verify-sources --max 20
       - name: Worker intégré (file d'attente) avec une vraie importation OBIS
         run: |
-          TID=$(curl -fsS -H "Authorization: Bearer $TOKEN" localhost:3000/api/taxa?q=Thunnus | python3 -c "import json,sys; print(json.load(sys.stdin)['items'][0]['id'])")
-          RID=$(curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"max_records": 10}' \
+          TID=$(curl -fsS --max-time 20 -H "Authorization: Bearer $TOKEN" localhost:3000/api/taxa?q=Thunnus | python3 -c "import json,sys; print(json.load(sys.stdin)['items'][0]['id'])")
+          RID=$(curl -fsS --max-time 20 -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"max_records": 10}' \
             localhost:3000/api/taxa/$TID/occurrences/import | python3 -c "import json,sys; print(json.load(sys.stdin)['run_id'])")
           for i in $(seq 1 60); do
-            S=$(curl -fsS -H "Authorization: Bearer $TOKEN" localhost:3000/api/runs/$RID | python3 -c "import json,sys; print(json.load(sys.stdin)['status'])")
+            S=$(curl -fsS --max-time 20 -H "Authorization: Bearer $TOKEN" localhost:3000/api/runs/$RID | python3 -c "import json,sys; print(json.load(sys.stdin)['status'])")
             echo "statut : $S"; [ "$S" = "reussie" ] && exit 0; [ "$S" = "echouee" ] && exit 1; sleep 3
           done
           exit 1
