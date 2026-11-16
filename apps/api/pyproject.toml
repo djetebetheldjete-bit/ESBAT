@@ -21,6 +21,7 @@ dependencies = [
     "python-multipart>=0.0.9",
     # Biopython : alignements et lecture des rapports BLAST (licence Biopython, de type BSD)
     "biopython>=1.84",
+    "reportlab>=4.2",
 ]
 
 [project.optional-dependencies]

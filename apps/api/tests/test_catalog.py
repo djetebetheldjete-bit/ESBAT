@@ -139,7 +139,7 @@ def test_tableau_de_bord_vide_puis_rempli(client, db):
     ind = d["indicators"]
     assert ind["taxa"]["value"] == 0 and ind["occurrences"]["value"] == 0
     assert ind["candidates"]["value"] == 0
-    assert ind["dossiers"]["value"] is None and ind["dossiers"]["planned_phase"] == 3
+    assert ind["dossiers"]["value"] == 0 and ind["missions"]["planned_phase"] == 4
     assert d["distribution"]["cells"] == [] and d["activity"] == []
     states = {s["key"]: s["state"] for s in d["sources"]}
     assert states["worms"] == "jamais_appelee" and states["gbif"] == "jamais_appelee"

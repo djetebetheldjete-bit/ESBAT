@@ -11,7 +11,7 @@ from taxonomia.core.provenance import LABELS_FR, DataNature, KnowledgeStatus, So
 
 router = APIRouter(prefix="/platform", tags=["plateforme"])
 
-CURRENT_PHASE = 2
+CURRENT_PHASE = 3
 
 
 class ModuleInfo(BaseModel):
@@ -33,12 +33,14 @@ _MODULES = [
     ("species-difference", "Species Difference", 2,
      "Comparaison documentée avec les espèces les plus proches : morphologie, génétique, distribution, habitat."),
     ("evolutionary", "Evolutionary Intelligence", 3,
-     "Alignements, arbres phylogénétiques, comparaison des classifications morphologique et génétique."),
+     "Arbres de distances génétiques (K2P, Neighbor-Joining), monophylie des espèces, concordance avec la "
+     "classification et placement des observations."),
     ("hypotheses", "Hypothesis Generator", 3,
      "D'une observation inhabituelle à un programme de recherche : hypothèses, preuves, protocole."),
     ("ocean-explorer", "Ocean Explorer", 1,
      "Carte mondiale des occurrences du catalogue. Planification de missions en phase 4."),
-    ("lab", "Scientific Laboratory", 3, "Projets, analyses rejouables et rapports relus par un pair."),
+    ("lab", "Scientific Laboratory", 3,
+     "Exécutions tracées et rejouables, rapports scientifiques relus par une autre personne."),
     ("vault", "Evidence Vault", 3, "Dossier permanent de chaque organisme ou candidat, avec son historique."),
     ("deep", "TAXONOMIA DEEP", 4, "Liaison avec le futur sous-marin : passerelle, missions, échantillons."),
 ]

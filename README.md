@@ -14,7 +14,7 @@ Plan de développement et audit : document « TAXONOMIA AI — audit et plan de 
 - Les coordonnées des espèces protégées sont floutées (cellules de 1°) pour les visiteurs et les étudiants.
 - La reconnaissance par une machine ne remplace ni le taxonomiste ni la description formelle d'une espèce.
 
-## État : phases 1 et 2
+## État : phases 1, 2 et 3
 
 | Fonction | État |
 | --- | --- |
@@ -31,7 +31,10 @@ Plan de développement et audit : document « TAXONOMIA AI — audit et plan de 
 | **Multi-Sense** : observation (médias, position, profondeur, température, salinité, morphologie, ADN), espèces candidates, ligne de preuve par ligne de preuve, données manquantes, validation par un taxonomiste autre que l'auteur | Opérationnel, testé ; analyse automatique des images non disponible (aucun modèle validé) |
 | **Unknown Life Radar** : signalement des observations non expliquées, explications ordinaires testées (qualité, pseudogène, références, variation interne), niveaux N0 à N4, relecture | Opérationnel, testé |
 | **Species Difference** : classification, milieu, répartition, profondeurs, divergence génétique et écart entre espèces | Opérationnel, testé ; morphologie non disponible (aucune base de caractères) |
-| Evolutionary Intelligence, Hypothesis Generator, Evidence Vault, rapports | Phase 3 |
+| **Evolutionary Intelligence** : arbre de distances (K2P, Neighbor-Joining) sur les séquences enregistrées, monophylie de chaque espèce, concordance avec la classification, placement des observations, Newick | Opérationnel, testé ; arbre de distances, pas une phylogénie par maximum de vraisemblance |
+| **Hypothesis Generator** : hypothèses produites par règles explicites à partir des preuves enregistrées ; rien n'est proposé quand les preuves manquent | Opérationnel, testé |
+| **Evidence Vault** : dossiers (observations, fichiers et empreintes, séquences, analyses, hypothèses, résultats, références DOI, validations, chercheurs, historique), décision sur une hypothèse par une autre personne et seulement au vu d'un résultat enregistré, clôture | Opérationnel, testé ; historiques protégés en base par des déclencheurs PostgreSQL |
+| **Rapport scientifique** PDF et export JSON, mention « BROUILLON — non relu » tant qu'une autre personne n'a pas relu, relecture annulée par toute modification (empreinte SHA-256) | Opérationnel, testé |
 | Ocean Mission Planner, TAXONOMIA DEEP | Phase 4 |
 
 ### Méthodes de la phase 2
@@ -47,6 +50,18 @@ Plan de développement et audit : document « TAXONOMIA AI — audit et plan de 
   N3 exige un second marqueur ou spécimen, N4 une relecture ; le mot « nouvelle espèce » n'est jamais employé.
 - **Species Difference** : écart génétique entre espèces (« barcoding gap », Meyer et Paulay 2005).
 - Le marqueur importé est le COI (animaux) : algues, éponges et coraux demandent d'autres marqueurs (à venir).
+
+### Méthodes de la phase 3
+
+- **Distances** : Kimura à deux paramètres (Kimura 1980) sur l'alignement local de chaque paire, positions
+  ACGT seulement ; au moins 300 positions comparées, sinon la séquence est retirée et la raison affichée.
+- **Arbre** : Neighbor-Joining (Saitou et Nei 1987, Biopython), enraciné au point médian, 80 séquences au plus.
+  Une espèce est monophylétique si aucune référence d'une autre espèce ne tombe dans son groupe ; une observation
+  placée dans un groupe n'est pas une identification.
+- **Hypothèses** : règles écrites dans `modules/vault/hypotheses.py`, sans modèle de langage. La « lignée non
+  décrite » n'est proposée qu'au niveau N2 du radar et reste une hypothèse.
+- **Historiques** : `observation_events`, `dossier_events` et `hypothesis_results` refusent toute modification
+  ou suppression (seule exception : une clé étrangère remise à NULL quand un compte ou un fichier disparaît).
 
 > **Premier test réel à faire chez vous.** WoRMS et OBIS n'étaient pas joignables depuis l'environnement de
 > développement. Les connecteurs suivent la documentation officielle et sont testés contre des réponses
@@ -86,6 +101,8 @@ taxonomia-ai/
 │   │       ├── genetics/   séquences GenBank et BOLD, BLAST, alignements
 │   │       ├── observations/ Multi-Sense et Unknown Life Radar
 │   │       ├── difference/ Species Difference Engine
+    │   │       ├── evolution/  arbres de distances (K2P, Neighbor-Joining)
+    │   │       ├── vault/      Evidence Vault, hypothèses, rapport PDF
     │   │       ├── files/      fichiers scientifiques originaux
     │   │       ├── dashboard/  indicateurs
     │   │       └── platform/   modules et vocabulaire
@@ -140,6 +157,9 @@ TEST_DATABASE_URL=postgresql+psycopg://taxonomia:MOTDEPASSE@localhost:5432/taxon
 ruff check .
 cd ../web && npm run lint && npm run build
 ```
+
+La plateforme ne contient aucune donnée simulée : tout ce qu'elle affiche vient des bases externes ou des
+saisies des utilisateurs. Les données fictives n'existent que dans `apps/api/tests/`.
 
 Les tests n'appellent jamais le réseau : WoRMS et OBIS sont remplacés par un faux serveur qui renvoie des taxons
 volontairement fictifs (« Testus exemplaris »), jamais présentés comme des données réelles.

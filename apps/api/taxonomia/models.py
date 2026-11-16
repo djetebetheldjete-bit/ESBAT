@@ -7,3 +7,10 @@ from taxonomia.modules.observations.models import Observation, ObservationEvent,
 from taxonomia.modules.runs.models import Run, RunStatus  # noqa: F401
 from taxonomia.modules.sources.models import SourceCache, SourceCall  # noqa: F401
 from taxonomia.modules.taxonomy.models import Occurrence, Taxon  # noqa: F401
+from taxonomia.modules.vault.models import (  # noqa: F401,E501
+    BibReference,
+    Dossier,
+    DossierEvent,
+    Hypothesis,
+    HypothesisResult,
+)
