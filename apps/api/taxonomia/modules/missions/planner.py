@@ -139,7 +139,8 @@ def analyze(db: Session, rec: RunRecorder, m: Mission) -> dict:
     else:
         findings.append(f"{total} occurrence(s) de {stats[0]} taxon(s), issues de {stats[1]} jeu(x) de données.")
     if empty:
-        findings.append(f"{len(empty)} cellule(s) de {str(cell).replace('.', ',')}° sur {nx * ny} sans aucune occurrence dans le "
+        cell_fr = str(cell).replace(".", ",")
+        findings.append(f"{len(empty)} cellule(s) de {cell_fr}° sur {nx * ny} sans aucune occurrence dans le "
                         "catalogue : candidates pour un effort d'observation.")
     for t in targets:
         if t["note"]:
