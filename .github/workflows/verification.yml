@@ -65,7 +65,7 @@ jobs:
           docker network create tx
           docker run -d --name db --network tx -e POSTGRES_DB=taxonomia -e POSTGRES_USER=taxonomia \
             -e POSTGRES_PASSWORD=verification postgis/postgis:16-3.4
-          for i in $(seq 1 60); do docker exec db pg_isready -U taxonomia -d taxonomia && break; sleep 2; done
+          for i in $(seq 1 60); do docker exec db pg_isready -h 127.0.0.1 -U taxonomia -d taxonomia && break; sleep 2; done
           sudo mkdir -p /srv/disque && sudo chown root:root /srv/disque
           docker run -d --name api --network tx --network-alias api -v /srv/disque:/app/data/files \
             -e DATABASE_URL=postgresql://taxonomia:verification@db:5432/taxonomia \
