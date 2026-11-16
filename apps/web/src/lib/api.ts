@@ -127,6 +127,16 @@ export async function downloadFile(path: string, fallbackName: string, retry = t
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Contenu authentifié d'un fichier, pour l'afficher (image, vidéo) sans placer le jeton dans une URL. */
+export async function fetchBlob(path: string, retry = true): Promise<Blob> {
+  const headers = new Headers();
+  if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+  const res = await fetch(`/api${path}`, { headers, credentials: "same-origin" });
+  if (res.status === 401 && retry && (await refreshSession())) return fetchBlob(path, false);
+  if (!res.ok) throw await parseError(res);
+  return res.blob();
+}
+
 export function formatDate(iso: string | null | undefined, withTime = true): string {
   if (!iso) return "—";
   return new Intl.DateTimeFormat("fr-FR", {

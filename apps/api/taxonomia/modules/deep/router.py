@@ -4,6 +4,8 @@ Passerelle : le véhicule s'authentifie avec sa clé (en-tête X-Vehicle-Key), e
 les commandes autorisées. La plateforme n'envoie rien d'elle-même et n'exécute rien.
 
 Règles de sécurité appliquées ici :
+  - les commandes de capteurs (photo, vidéo, éclairage) et de navigation sont autorisées par le chercheur qui
+    les demande ;
   - toute commande est demandée par un chercheur ou un administrateur, avec un motif écrit ;
   - une commande d'actionneur (prélèvement, bras) exige l'autorisation d'une seconde personne, distincte ;
   - une commande expire si elle n'est pas relevée à temps ; le véhicule peut toujours la refuser ;
@@ -47,14 +49,18 @@ operators = require_roles(Role.ADMIN, Role.CHERCHEUR)
 admins = require_roles(Role.ADMIN)
 
 GNSS_MAX_DEPTH_M = 1.0
-EXPIRY = {"information": timedelta(minutes=30), "navigation": timedelta(minutes=30),
-          "actionneur": timedelta(minutes=15)}
+EXPIRY = {"information": timedelta(minutes=30), "capteur": timedelta(minutes=30),
+          "navigation": timedelta(minutes=30), "actionneur": timedelta(minutes=15)}
 AFTER_AUTH_EXPIRY = timedelta(minutes=10)
 
 # Catalogue fermé des commandes : (classe de sécurité, libellé, paramètres attendus {nom: (type, min, max)})
 COMMANDS: dict[str, tuple[str, str, dict]] = {
     "etat": ("information", "Demander un rapport d'état", {}),
     "journal": ("information", "Demander l'envoi du journal de bord", {}),
+    "prendre_photo": ("capteur", "Prendre une photo", {"camera": (int, 1, 8)}),
+    "enregistrer_video": ("capteur", "Enregistrer une séquence vidéo",
+                          {"camera": (int, 1, 8), "duree_s": (int, 5, 600)}),
+    "eclairage": ("capteur", "Régler l'éclairage", {"niveau_pct": (int, 0, 100)}),
     "aller_au_point": ("navigation", "Rejoindre un point de passage de la mission", {"point": (int, 1, 200)}),
     "maintenir_position": ("navigation", "Maintenir la position", {"duree_min": (int, 1, 120)}),
     "remonter": ("navigation", "Interrompre la plongée et remonter en surface", {}),
@@ -105,7 +111,8 @@ def _vehicle_view(db: Session, v: Vehicle) -> dict:
     mission = db.scalar(select(Mission).where(Mission.vehicle_id == v.id, Mission.status == "en_cours"))
     return {"id": str(v.id), "name": v.name, "status": v.status, "max_depth_m": v.max_depth_m,
             "endurance_h": v.endurance_h, "sensors": v.sensors, "navigation": v.navigation, "notes": v.notes,
-            "has_key": bool(v.key_hash), "key_created_at": v.key_created_at, "last_seen_at": v.last_seen_at,
+            "cameras": v.cameras or [], "has_key": bool(v.key_hash), "key_created_at": v.key_created_at,
+            "last_seen_at": v.last_seen_at,
             "active_mission": {"id": str(mission.id), "ref": f"MIS-{mission.number:04d}"} if mission else None,
             "last_telemetry": _telemetry_view(last) if last else None}
 
@@ -294,7 +301,7 @@ class AnswerIn(BaseModel):
         return v
 
 
-def _check_params(kind: str, params: dict, mission: Mission | None) -> dict:
+def _check_params(kind: str, params: dict, mission: Mission | None, vehicle: Vehicle | None = None) -> dict:
     spec = COMMANDS[kind][2]
     extra = set(params) - set(spec)
     if extra:
@@ -312,6 +319,8 @@ def _check_params(kind: str, params: dict, mission: Mission | None) -> dict:
         out[name] = val
     if kind == "aller_au_point" and mission and out["point"] > len(mission.waypoints or []):
         raise HTTPException(422, "Ce point de passage n'existe pas dans la mission")
+    if "camera" in out and vehicle is not None and out["camera"] > len(vehicle.cameras or []):
+        raise HTTPException(422, "Cette caméra n'est pas déclarée pour ce véhicule")
     return out
 
 
@@ -357,7 +366,7 @@ def request_command(body: CommandIn, request: Request, db: Session = Depends(get
     if klass != "information" and mission is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Aucune mission en cours pour ce véhicule : seules les "
                                                       "demandes d'information sont possibles")
-    params = _check_params(body.kind, body.params, mission)
+    params = _check_params(body.kind, body.params, mission, v)
     now = _now()
     c = Command(vehicle_id=v.id, mission_id=mission.id if mission else None, kind=body.kind, safety_class=klass,
                 params=params, reason=body.reason.strip(), requested_by=user.id, expires_at=now + EXPIRY[klass])

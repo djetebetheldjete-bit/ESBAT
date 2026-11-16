@@ -14,6 +14,7 @@ from taxonomia.core.db import SessionLocal
 from taxonomia.modules.accounts.router import router as accounts_router
 from taxonomia.modules.admin.router import router as admin_router
 from taxonomia.modules.dashboard.router import router as dashboard_router
+from taxonomia.modules.deep.console import router as console_router
 from taxonomia.modules.deep.router import router as deep_router
 from taxonomia.modules.difference.router import router as difference_router
 from taxonomia.modules.evolution.router import router as evolution_router
@@ -86,5 +87,6 @@ def health() -> dict:
 
 for r in (accounts_router, admin_router, dashboard_router, files_router, platform_router, runs_router,
           sources_router, taxonomy_router, genetics_router, observations_router, difference_router,
-          evolution_router, vault_router, missions_router, deep_router):
+          evolution_router, vault_router, missions_router, deep_router,
+          console_router):
     app.include_router(r)

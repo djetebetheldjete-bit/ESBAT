@@ -36,7 +36,7 @@ API_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = API_DIR.parents[1]
 STRONG_PASSWORD = "Abysses-Taxon-2026!"
 
-_TABLES = ["sample_events", "samples", "command_events", "commands", "telemetry", "mission_checks",
+_TABLES = ["vehicle_media", "sample_events", "samples", "command_events", "commands", "telemetry", "mission_checks",
            "mission_events", "missions", "vehicles", "hypothesis_results", "hypotheses", "dossier_references",
            "dossier_events", "dossiers",
            "radar_candidates", "observation_events", "observations", "reference_sequences",

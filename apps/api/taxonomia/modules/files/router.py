@@ -42,15 +42,16 @@ def _out(f: StoredFile, email: str | None = None) -> dict:
             "uploaded_by": email}
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
-def upload(request: Request, file: UploadFile = File(...), description: str | None = Form(default=None),
-           user: User = Depends(uploaders), db: Session = Depends(get_db)) -> dict:
+def store_upload(db: Session, file: UploadFile, description: str | None, uploaded_by: uuid.UUID | None,
+                 kinds: tuple[str, ...] | None = None) -> StoredFile:
+    """Conserve un fichier sous son empreinte SHA-256, en lecture seule. L'appelant valide la transaction."""
     s = get_settings()
     name = Path(file.filename or "fichier").name[:300]
     ext = Path(name).suffix.lower()
-    if ext not in _BY_EXT:
+    if ext not in _BY_EXT or (kinds and _BY_EXT[ext][0] not in kinds):
+        accepted = sorted(e for e, (k, _) in _BY_EXT.items() if not kinds or k in kinds)
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-                            "Type de fichier non accepté. Formats : " + ", ".join(sorted(_BY_EXT)))
+                            "Type de fichier non accepté. Formats : " + ", ".join(accepted))
     kind, media_type = _BY_EXT[ext]
     limit = s.max_upload_mb * 1024 * 1024
     root = Path(s.storage_dir)
@@ -81,9 +82,18 @@ def upload(request: Request, file: UploadFile = File(...), description: str | No
         shutil.move(tmp.name, dest)
         dest.chmod(0o444)
     f = StoredFile(sha256=digest, original_name=name, kind=kind, media_type=media_type, size=size, storage_key=key,
-                   description=(description or "").strip()[:2000] or None, uploaded_by=user.id)
+                   description=(description or "").strip()[:2000] or None, uploaded_by=uploaded_by)
     db.add(f)
-    audit(db, "file.upload", actor=user, target=name, request=request, details={"sha256": digest, "size": size})
+    db.flush()
+    return f
+
+
+@router.post("", status_code=status.HTTP_201_CREATED)
+def upload(request: Request, file: UploadFile = File(...), description: str | None = Form(default=None),
+           user: User = Depends(uploaders), db: Session = Depends(get_db)) -> dict:
+    f = store_upload(db, file, description, user.id)
+    audit(db, "file.upload", actor=user, target=f.original_name, request=request,
+          details={"sha256": f.sha256, "size": f.size})
     db.commit()
     return _out(f, user.email)
 

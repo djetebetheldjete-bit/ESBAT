@@ -19,7 +19,7 @@ interface SampleFull extends SampleRow { preservation: string | null; volume_ml:
 
 const V_STATUS: Record<string, string> = { en_conception: "En conception", essais: "Essais", operationnel: "Opérationnel", retire: "Retiré" };
 const CLASS: Record<string, { label: string; cls: string }> = {
-  information: { label: "Information", cls: "text-lagoon" }, navigation: { label: "Navigation", cls: "text-n-prevision" }, actionneur: { label: "Actionneur", cls: "text-ocean" },
+  information: { label: "Information", cls: "text-lagoon" }, capteur: { label: "Capteur", cls: "text-lagoon" }, navigation: { label: "Navigation", cls: "text-n-prevision" }, actionneur: { label: "Actionneur", cls: "text-ocean" },
 };
 const POS: Record<string, string> = { gnss_surface: "GNSS en surface", usbl: "Acoustique USBL", lbl: "Acoustique LBL", inertielle_dvl: "Inertielle et loch Doppler", estime: "Estime", aucune: "Aucune" };
 const KIND: Record<string, string> = { adne_filtre: "Filtre ADN environnemental", eau: "Eau", tissu: "Tissu", specimen: "Spécimen", sediment: "Sédiment" };
@@ -128,7 +128,7 @@ function Commands({ vehicles }: { vehicles: Vehicle[] }) {
     <section>
       <ul className="max-w-3xl space-y-1 text-sm text-kelp">
         <li>La plateforme dépose les commandes ; le véhicule les relève, peut les refuser, et son système de sécurité indépendant reste maître.</li>
-        <li>Navigation : autorisée par le chercheur qui la demande. Actionneurs (prélèvement, bras) : une seconde personne doit autoriser, dans les 15 minutes.</li>
+        <li>Caméras, éclairage et navigation : autorisés par le chercheur qui les demande. Actionneurs (prélèvement, bras) : une seconde personne doit autoriser, dans les 15 minutes.</li>
         <li>Hors demande d’information, aucune commande sans mission en cours affectée au véhicule. Une commande non relevée expire.</li>
       </ul>
       {operator && (usable.length === 0 ? <p className="mt-4 text-sm text-kelp">Aucun véhicule en essais ou opérationnel avec une clé de passerelle : aucune commande ne peut être envoyée.</p> : (
@@ -298,13 +298,15 @@ function Deep() {
       {tab === "echantillons" && <Samples />}
       {tab === "protocole" && (
         <section className="max-w-3xl space-y-3 text-sm">
-          <p>Le logiciel embarqué du véhicule s’authentifie avec sa clé dans l’en-tête <code>X-Vehicle-Key</code>, sur trois adresses :</p>
+          <p>Le logiciel embarqué du véhicule s’authentifie avec sa clé dans l’en-tête <code>X-Vehicle-Key</code>, sur quatre adresses :</p>
           <ul className="list-disc space-y-1 pl-5">
             <li><code>POST /api/deep/gateway/telemetry</code> : jusqu’à 500 messages {"{recorded_at, depth_m, lat, lon, position_source, position_uncertainty_m, heading_deg, battery_pct, temperature_c, salinity_psu, state}"}. Chaque message est validé seul ; la réponse liste les refus et leur raison.</li>
             <li><code>GET /api/deep/gateway/commands</code> : relève les commandes autorisées et non expirées ; chacune n’est remise qu’une fois.</li>
+            <li><code>POST /api/deep/gateway/media</code> : image ou vidéo (multipart : file, recorded_at, camera_key, depth_m, lat, lon, position_source, position_uncertainty_m, command_id, note). Conservée comme fichier original sous son empreinte, avec les mêmes règles de position.</li>
             <li><code>POST /api/deep/gateway/commands/&#123;id&#125;/answer</code> : {"{outcome: acquittee | refusee_par_vehicule, response}"}.</li>
           </ul>
           <p>Sources de position admises : GNSS en surface (refusé au-delà d’un mètre de profondeur, le signal ne traversant pas l’eau), USBL, LBL, centrale inertielle et loch Doppler, estime. Toute position en plongée indique son incertitude en mètres. Horodatage avec fuseau, UTC recommandé.</p>
+          <p>Vidéo en direct : la station de surface (navire, bouée relais ou câble du mode ROV) publie chaque caméra en HLS, MJPEG ou WebRTC WHEP à une adresse https, que l’administrateur déclare dans le poste de pilotage.</p>
           <p>Sous l’eau, la liaison passe par modem acoustique, à faible débit et avec des coupures : le véhicule doit fonctionner sans la plateforme. Il relève les commandes quand la liaison le permet, peut toutes les refuser, et son système de sécurité indépendant (lest largable, remontée d’urgence, arrêt des actionneurs) ne dépend d’aucune commande.</p>
         </section>
       )}
@@ -316,6 +318,7 @@ export default function DeepPage() {
   return (
     <>
       <PageTitle title="TAXONOMIA DEEP" intro="La liaison entre la plateforme et un véhicule sous-marin autonome : télémétrie reçue telle quelle, commandes autorisées par des humains, échantillons suivis jusqu’au laboratoire.">
+        <p className="mt-3"><Link href="/deep/console" className="btn btn-primary">Ouvrir le poste de pilotage</Link></p>
         <p className="mt-3 text-sm text-n-prevision">Le véhicule TAXONOMIA DEEP n’est pas encore construit (prototype physique en phase 5). Cette page ne montre que des véhicules et des messages réels.</p>
       </PageTitle>
       <LoginRequired what="TAXONOMIA DEEP"><Deep /></LoginRequired>

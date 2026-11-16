@@ -8,6 +8,7 @@ from taxonomia.modules.deep.models import (  # noqa: F401
     SampleEvent,
     Telemetry,
     Vehicle,
+    VehicleMedia,
 )
 from taxonomia.modules.files.models import StoredFile  # noqa: F401
 from taxonomia.modules.genetics.models import ReferenceSequence  # noqa: F401

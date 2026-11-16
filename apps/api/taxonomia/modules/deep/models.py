@@ -18,7 +18,8 @@ from taxonomia.core.db import Base
 
 VEHICLE_STATUSES = ("en_conception", "essais", "operationnel", "retire")
 POSITION_SOURCES = ("gnss_surface", "usbl", "lbl", "inertielle_dvl", "estime", "aucune")
-SAFETY_CLASSES = ("information", "navigation", "actionneur")
+SAFETY_CLASSES = ("information", "capteur", "navigation", "actionneur")
+CAMERA_PROTOCOLS = ("hls", "mjpeg", "whep", "aucun")
 COMMAND_STATUSES = ("en_attente_autorisation", "autorisee", "transmise", "acquittee", "refusee_par_vehicule",
                     "annulee")
 SAMPLE_KINDS = ("adne_filtre", "eau", "tissu", "specimen", "sediment")
@@ -43,6 +44,8 @@ class Vehicle(Base):
     endurance_h: Mapped[float | None] = mapped_column(Float)
     sensors: Mapped[list] = mapped_column(JSONB, default=list)
     navigation: Mapped[list] = mapped_column(JSONB, default=list)
+    # [{key, label, position, protocol, url, notes}] : flux déclarés par l'équipe du véhicule, jamais inventés
+    cameras: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]")
     notes: Mapped[str | None] = mapped_column(Text)
     key_hash: Mapped[str | None] = mapped_column(String(64), unique=True)  # SHA-256 de la clé de passerelle
     key_created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -150,3 +153,24 @@ class SampleEvent(Base):
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     recorded_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class VehicleMedia(Base):
+    """Image ou vidéo transmise par un véhicule, conservée comme fichier original avec son contexte."""
+
+    __tablename__ = "vehicle_media"
+    __table_args__ = (CheckConstraint(_in("position_source", POSITION_SOURCES), name="ck_vehicle_media_position"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    vehicle_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vehicles.id", ondelete="RESTRICT"), index=True)
+    mission_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("missions.id", ondelete="SET NULL"), index=True)
+    command_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("commands.id", ondelete="SET NULL"))
+    file_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stored_files.id", ondelete="RESTRICT"))
+    camera_key: Mapped[str | None] = mapped_column(String(40))
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    depth_m: Mapped[float | None] = mapped_column(Float)
+    geom = mapped_column(Geometry("POINT", srid=4326), nullable=True)
+    position_source: Mapped[str] = mapped_column(String(20), default="aucune")
+    position_uncertainty_m: Mapped[float | None] = mapped_column(Float)
+    note: Mapped[str | None] = mapped_column(Text)
