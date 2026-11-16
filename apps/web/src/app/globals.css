@@ -190,3 +190,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .snow span, .hero-vehicle, .dv-beams, .dv-prop, .dv-strobe, .hero-medusa { animation: none; }
 }
+.hero-photo img { animation: photo-arrive 2.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes photo-arrive { from { transform: scale(1.06); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hero-photo img { animation: none; } }

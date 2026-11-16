@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import DeepVehicle, { Medusa, PARTS } from "@/components/DeepVehicle";
+import DeepVehicle, { PARTS } from "@/components/DeepVehicle";
 import { Logo } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { enterAsVisitor } from "@/lib/visitor";
@@ -97,42 +97,43 @@ export default function Landing() {
   return (
     <div className="landing overflow-x-clip">
       {/* Surface : 0 m */}
-      <section className="relative isolate min-h-dvh overflow-hidden">
-        <div className="absolute inset-0 -z-20 bg-[linear-gradient(180deg,#123049_0%,#0c1b2a_38%,#0a0d13_100%)]" />
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_70%_45%_at_60%_-5%,rgba(124,196,255,0.28),transparent_70%)]" />
+      <section className="relative isolate overflow-hidden">
+        <div className="absolute inset-0 -z-30 bg-abyss" />
+        {/* L'illustration occupe toute la largeur ; le titre remonte sur le récif */}
+        <div className="hero-photo relative -z-20 mx-auto aspect-[16/9] max-h-[88vh] w-full max-w-[1800px] lg:aspect-[1672/860]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/taxonomia-deep-illustration.webp" alt="Illustration de TAXONOMIA DEEP : sous-marin de recherche à bras robotisés prélevant un corail au-dessus d’un récif"
+            className="h-full w-full object-cover object-[50%_35%]" fetchPriority="high" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_85%_at_50%_40%,transparent_58%,rgba(10,13,19,0.85)_100%)]" />
+          <div className="absolute inset-x-0 bottom-0 h-[42%] bg-[linear-gradient(0deg,#0a0d13_8%,rgba(10,13,19,0.75)_45%,transparent)]" />
+          <div className="absolute inset-x-0 top-0 h-28 bg-[linear-gradient(180deg,rgba(10,13,19,0.75),transparent)]" />
+          <p className="absolute right-5 top-16 max-w-xs text-right text-xs text-foam/70 [text-shadow:0_1px_8px_rgba(0,0,0,0.9)] md:right-10 md:top-20">
+            Image d’illustration : TAXONOMIA DEEP n’est pas encore construit. Conception en phase 4, prototype en phase 5.
+          </p>
+        </div>
         <div className="snow -z-10" aria-hidden="true">
           {SNOW.map((s, i) => (
-            <span key={i} style={{ left: `${s.left}%`, top: `${s.top}%`, width: s.size, height: s.size, opacity: s.o, animationDelay: `${s.delay}s`, animationDuration: `${s.dur}s` }} />
+            <span key={i} style={{ left: `${s.left}%`, top: `${s.top}%`, width: s.size, height: s.size, opacity: s.o * 0.6, animationDelay: `${s.delay}s`, animationDuration: `${s.dur}s` }} />
           ))}
         </div>
 
-        <header className="mx-auto flex max-w-7xl items-center justify-between px-5 pt-6 md:px-10">
+        <header className="absolute inset-x-0 top-0 mx-auto flex max-w-7xl items-center justify-between px-5 pt-6 md:px-10">
           <Logo />
-          <Link href="/connexion" className="text-sm text-kelp underline-offset-4 hover:text-foam hover:underline">Se connecter</Link>
+          <Link href="/connexion" className="text-sm text-foam/85 underline-offset-4 hover:text-foam hover:underline">Se connecter</Link>
         </header>
 
-        <div className="mx-auto grid max-w-7xl gap-6 px-5 pb-16 pt-12 md:px-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:items-center lg:pt-16">
-          <div className="relative z-10">
-            <h1 className="font-display text-[clamp(2.6rem,5.4vw,4.5rem)] leading-[0.98] tracking-[-0.03em]">
+        <div className="relative z-10 mx-auto grid max-w-7xl gap-10 px-5 pb-24 md:px-10 lg:-mt-24 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-end">
+          <div>
+            <h1 className="font-display text-[clamp(2.6rem,5.4vw,4.8rem)] leading-[0.98] tracking-[-0.03em] [text-shadow:0_2px_24px_rgba(10,13,19,0.7)]">
               Identifier la vie marine, preuve après preuve.
             </h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-foam/85">
+            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-foam/85">
               TAXONOMIA AI croise images, ADN, morphologie et répartition avec les bases scientifiques mondiales pour identifier
               les organismes marins, repérer ceux qui ne ressemblent à rien de connu et préparer leur étude. Demain, elle guidera
               TAXONOMIA DEEP, un sous-marin autonome de recherche taxonomique.
             </p>
-            <div className="mt-9"><Access /></div>
           </div>
-
-          <figure className="relative -mr-5 pb-28 md:-mr-10 lg:-mr-8 lg:pb-36">
-            <div className="origin-left lg:-rotate-3 lg:scale-[1.04]">
-              <div className="hero-vehicle"><DeepVehicle className="w-full drop-shadow-[0_30px_40px_rgba(0,0,0,0.55)]" /></div>
-            </div>
-            <Medusa className="hero-medusa absolute bottom-[6%] left-[-2%] w-[11%] lg:bottom-[10%]" />
-            <figcaption className="absolute bottom-0 right-5 max-w-sm text-right text-xs text-kelp md:right-10 lg:right-8">
-              TAXONOMIA DEEP, vue d’artiste. Prototype non construit : conception en phase 4, construction en phase 5.
-            </figcaption>
-          </figure>
+          <Access />
         </div>
       </section>
 
@@ -187,7 +188,7 @@ export default function Landing() {
             <div className="mt-10">
               <figure className="rounded-xl border border-shelf/70 bg-[radial-gradient(ellipse_at_45%_45%,#122236,transparent_70%)] px-4 py-8 md:px-14 md:py-14">
                 <DeepVehicle annotated className="w-full" />
-                <figcaption className="mt-4 text-xs text-kelp">Vue d’artiste annotée. Les choix techniques seront arrêtés et justifiés en phase 4.</figcaption>
+                <figcaption className="mt-4 text-xs text-kelp">Schéma de principe des organes du véhicule. Sa forme et ses choix techniques seront arrêtés et justifiés en phase 4.</figcaption>
               </figure>
               <ol className="mt-8 grid gap-x-10 gap-y-5 md:grid-cols-2 xl:grid-cols-3">
                 {PARTS.map((p, i) => (
