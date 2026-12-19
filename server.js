@@ -18,11 +18,15 @@ try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch (e) {}
 const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
 const SUPABASE_KEY = process.env.SUPABASE_KEY || "";
 const USE_DB = !!(SUPABASE_URL && SUPABASE_KEY);
-const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "admin@esbat.ci")
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "")
   .split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
 const GESTION_EMAILS = (process.env.GESTIONNAIRE_EMAILS || "")
   .split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
 const SESSION_COOKIE = "esbat_session";
+const SESSION_MAX_MS = 30 * 24 * 3600 * 1000; // une session expire après 30 jours
+const ADMIN_SETUP_CODE = process.env.ADMIN_SETUP_CODE || ""; // code exigé pour créer un compte admin/gestionnaire soi-même
+const MIN_PASS = 8;
+const _rl = new Map(); // anti-abus léger (mémoire)
 const WA_NUMBER = process.env.WA_NUMBER || "2250747109292";
 
 // ============================================================
@@ -101,9 +105,10 @@ function parseCookies(req) { const h = req.headers.cookie || ""; const o = {}; h
 async function currentUser(req) {
   const tok = parseCookies(req)[SESSION_COOKIE]; if (!tok) return null;
   const s = await storeGet("sessions", tok); if (!s) return null;
+  if (!s.at || Date.now() - s.at > SESSION_MAX_MS) { await storeDel("sessions", tok); return null; }
   return await storeGet("users", s.userId);
 }
-function setSession(res, token) { res.setHeader("Set-Cookie", `${SESSION_COOKIE}=${token}; HttpOnly; Path=/; Max-Age=${60 * 60 * 24 * 30}; SameSite=Lax`); }
+function setSession(res, token, req) { const secure = req && String(req.headers["x-forwarded-proto"] || "").includes("https") ? "; Secure" : ""; res.setHeader("Set-Cookie", `${SESSION_COOKIE}=${token}; HttpOnly; Path=/; Max-Age=${SESSION_MAX_MS / 1000}; SameSite=Lax${secure}`); }
 
 // ============================================================
 // HELPERS HTTP
@@ -319,23 +324,33 @@ async function gate(req, res, fn, next) { const u = await currentUser(req); if (
 async function handleRegister(req, res) {
   const b = await jsonBody(req);
   const email = normEmail(b.email), name = String(b.name || "").trim(), pw = String(b.password || "");
-  if (!email || !pw || pw.length < 5) return sendJson(res, 400, { error: "Email et mot de passe (5+ caractères) requis." });
+  if (!rateOk(req, 10, 10 * 60 * 1000, "register")) return sendJson(res, 429, { error: "Trop de tentatives. Réessayez dans quelques minutes." });
+  if (!email || !pw || pw.length < MIN_PASS) return sendJson(res, 400, { error: `Email et mot de passe (${MIN_PASS} caractères minimum) requis.` });
   if (await userByEmail(email)) return sendJson(res, 409, { error: "Un compte existe déjà avec cet email." });
   // auto-inscription = abonné uniquement ; les comptes du personnel sont créés par l'admin (onglet Équipe)
-  const role = ADMIN_EMAILS.includes(email) ? "admin" : (GESTION_EMAILS.includes(email) ? "gestionnaire" : "abonne");
+  let role = "abonne";
+  if (ADMIN_EMAILS.includes(email) || GESTION_EMAILS.includes(email)) {
+    // un email du personnel ne s'inscrit seul qu'avec le code d'installation,
+    // ou, pour le tout premier administrateur, tant qu'aucun admin n'existe encore
+    const codeOk = ADMIN_SETUP_CODE && String(b.setupCode || "") === ADMIN_SETUP_CODE;
+    const firstAdmin = !ADMIN_SETUP_CODE && ADMIN_EMAILS.includes(email) && !(await storeAll("users")).some(x => isAdmin(x));
+    if (!codeOk && !firstAdmin) return sendJson(res, 403, { error: "Ce compte du personnel doit être créé par l'administrateur." });
+    role = ADMIN_EMAILS.includes(email) ? "admin" : "gestionnaire";
+  }
   const user = await storeSet("users", { id: crypto.randomUUID(), email, name: name || email, pass: hashPass(pw), role, phone: b.phone || null, createdAt: Date.now() });
   const token = crypto.randomBytes(24).toString("hex");
   await storeSet("sessions", { id: token, userId: user.id, at: Date.now() });
-  setSession(res, token);
+  setSession(res, token, req);
   sendJson(res, 200, { user: publicUser(user) });
 }
 async function handleLogin(req, res) {
+  if (!rateOk(req, 20, 10 * 60 * 1000, "login")) return sendJson(res, 429, { error: "Trop de tentatives. Réessayez dans quelques minutes." });
   const b = await jsonBody(req);
   const user = await userByEmail(b.email);
   if (!user || !checkPass(b.password, user.pass)) return sendJson(res, 401, { error: "Email ou mot de passe incorrect." });
   const token = crypto.randomBytes(24).toString("hex");
   await storeSet("sessions", { id: token, userId: user.id, at: Date.now() });
-  setSession(res, token);
+  setSession(res, token, req);
   sendJson(res, 200, { user: publicUser(user) });
 }
 async function handleLogout(req, res) {
@@ -364,9 +379,8 @@ async function handleSouscrire(req, res) {
 
 
 // ---- anti-abus léger (mémoire) ----
-const _rl = new Map();
-function rateOk(req, max, windowMs) {
-  const ip = String((req.headers["x-forwarded-for"] || req.socket.remoteAddress || "")).split(",")[0].trim();
+function rateOk(req, max, windowMs, bucket = "") {
+  const ip = bucket + ":" + String((req.headers["x-forwarded-for"] || req.socket.remoteAddress || "")).split(",")[0].trim();
   const now = Date.now(); const arr = (_rl.get(ip) || []).filter(t => now - t < windowMs);
   if (arr.length >= max) { _rl.set(ip, arr); return false; }
   arr.push(now); _rl.set(ip, arr); return true;
@@ -459,13 +473,13 @@ async function handleUserSave(req, res) {
   let user = b.id ? await storeGet("users", b.id) : null;
   if (!user) {
     const email = normEmail(b.email), pw = String(b.password || "");
-    if (!email || pw.length < 5) return sendJson(res, 400, { error: "Email et mot de passe (5+ caractères) requis." });
+    if (!email || pw.length < MIN_PASS) return sendJson(res, 400, { error: `Email et mot de passe (${MIN_PASS} caractères minimum) requis.` });
     if (!role) return sendJson(res, 400, { error: "Rôle invalide." });
     if (await userByEmail(email)) return sendJson(res, 409, { error: "Un compte existe déjà avec cet email." });
     user = { id: crypto.randomUUID(), email, createdAt: Date.now() };
     user.pass = hashPass(pw);
   } else if (b.password) {
-    if (String(b.password).length < 5) return sendJson(res, 400, { error: "Mot de passe trop court." });
+    if (String(b.password).length < MIN_PASS) return sendJson(res, 400, { error: `Mot de passe trop court (${MIN_PASS} caractères minimum).` });
     user.pass = hashPass(b.password);
   }
   if (isAdmin(user) && b.id) return sendJson(res, 400, { error: "Compte administrateur non modifiable ici." });
