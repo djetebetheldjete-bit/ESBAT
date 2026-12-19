@@ -165,8 +165,9 @@ section{padding:34px 0}
 .heroLogo{display:grid;place-items:center;position:relative}
 .heroLogo img{width:min(100%,380px);filter:drop-shadow(0 20px 40px rgba(0,0,0,.35));animation:bob 6s ease-in-out infinite}
 .heroLogo canvas{display:none;width:min(100%,420px);aspect-ratio:1/1;cursor:crosshair}
-.heroLogo.fx canvas{display:block}.heroLogo.fx img{display:none}.heroLogo.fx::after{inset:4%}
-@media(max-width:860px){.heroX .heroLogo.fx{display:grid;margin:6px auto 0}.heroLogo.fx canvas{width:min(62vw,230px)}.heroLogo.fx::after{display:none}}
+.heroLogo.fx canvas{display:block}.heroLogo.fx>img,.heroLogo.fx>canvas{grid-area:1/1}.heroLogo.fx::after{inset:4%}
+.heroLogo.fx canvas{position:relative;z-index:2}.heroLogo.fx img{position:relative;z-index:1;width:min(56%,240px);opacity:0;transition:opacity .7s ease}.heroLogo.fx.showLogo img{opacity:1}
+@media(max-width:860px){.heroX .heroLogo.fx{display:grid;margin:6px auto 0}.heroLogo.fx canvas{width:min(62vw,230px)}.heroLogo.fx img{width:min(34vw,128px)}.heroLogo.fx::after{display:none}}
 .heroLogo::after{content:"";position:absolute;inset:8% 6%;border:1px dashed rgba(255,255,255,.28);border-radius:24px;animation:spinSlow 40s linear infinite;pointer-events:none}
 @keyframes bob{50%{transform:translateY(-12px)}}
 @keyframes spinSlow{to{transform:rotate(360deg)}}
@@ -249,6 +250,71 @@ section{padding:34px 0}
 .fq.open .rep{grid-template-rows:1fr}
 .fq .rep>div{overflow:hidden}
 .fq .rep p{margin:0;padding:0 18px 16px;color:var(--muted);font-size:14px}
+
+
+/* fond sombre animé sous le héros (sections publiques) */
+.pubDark{position:relative;color:#fff;background:linear-gradient(180deg,#0b2a2e 0%,#0a3a3f 35%,#0b4e53 65%,#071d20 100%);clip-path:inset(0);padding-bottom:30px}
+.pubBg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.pubBg::before{content:"";position:absolute;inset:-44px 0 0 0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:44px 44px;animation:gridSlide 6s linear infinite}
+@keyframes gridSlide{to{transform:translateY(44px)}}
+.pubBg i{position:absolute;border-radius:50%;filter:blur(70px);animation:floaty 16s ease-in-out infinite}
+.pubBg .pb1{width:380px;height:380px;background:#12a3ab;left:-120px;top:10%;opacity:.32}
+.pubBg .pb2{width:320px;height:320px;background:#E3A21A;right:-100px;top:45%;opacity:.2;animation-delay:-5s}
+.pubBg .pb3{width:300px;height:300px;background:#0C6B70;left:35%;bottom:-120px;opacity:.4;animation-delay:-10s}
+.pubDark>.wrap{position:relative;z-index:1}
+.pubDark .secT h2{color:#fff}.pubDark .secT p{color:rgba(255,255,255,.75)}
+.pubDark .step b{color:#fff}.pubDark .step span{color:rgba(255,255,255,.72)}
+.pubDark .mCard,.pubDark .formule,.pubDark .quiz,.pubDark .fq,.pubDark .panelForm{color:var(--fg)}
+.pubDark+.pied{margin-top:0}
+/* ================= section « le climatiseur qui s'ouvre » (préfixe cx) ================= */
+.cx{--gold:#F3C25B;position:relative;height:640vh;z-index:2;--bg1:#07383B;background:var(--bg1);transition:background .6s ease;color:#fff}
+.cx .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;display:grid;grid-template-columns:minmax(280px,.8fr) 1.2fr;align-items:center;gap:20px;padding:0 max(20px,calc((100vw - 1180px)/2))}
+.cx .bgWord{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-weight:700;font-size:min(22vw,300px);letter-spacing:-.04em;color:rgba(255,255,255,.05);white-space:nowrap;pointer-events:none;user-select:none}
+.cx .txt{position:relative;z-index:2}
+.cx .kick{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:10px}
+.cx h2{font-size:clamp(24px,3.4vw,40px);line-height:1.1;margin:0 0 14px}
+.cx .cxs{position:relative;min-height:150px}
+.cx .st{position:absolute;inset:0 0 auto 0;opacity:0;transform:translateY(14px);transition:opacity .45s ease,transform .45s ease}
+.cx .st.on{opacity:1;transform:none}
+.cx .st b{display:flex;align-items:center;gap:10px;font-size:19px;margin-bottom:6px}
+.cx .st b i{font-style:normal;font-family:var(--mono);font-size:12px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#13202A}
+.cx .st p{margin:0;color:rgba(255,255,255,.82);max-width:420px}
+.cx .prog{display:flex;align-items:center;gap:12px;margin-top:22px;font-family:var(--mono);font-size:13px}
+.cx .prog .bar{flex:0 0 160px;height:4px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden}
+.cx .prog .bar i{display:block;height:100%;width:0;background:var(--gold);border-radius:4px}
+.cx .prog b{font-size:22px}
+.cx .cta{display:inline-flex;font-family:inherit;margin-top:22px;background:var(--gold);color:#13202A;font-weight:700;border:none;border-radius:12px;padding:12px 18px;font-size:14.5px;cursor:pointer;opacity:0;transform:translateY(10px);transition:.4s;pointer-events:none;text-decoration:none}
+.cx .cta.on{opacity:1;transform:none;pointer-events:auto}
+
+.cx .scene{position:relative;height:min(78vh,620px);display:grid;place-items:center;perspective:1300px}
+.cx .ring{position:absolute;width:min(92%,600px);aspect-ratio:1;pointer-events:none;opacity:.55}
+.cx .ring text{font-family:var(--mono);font-size:15.5px;letter-spacing:.35em;fill:#fff;font-weight:600}
+.cx .rig{position:relative;width:min(84%,460px);aspect-ratio:46/16;transform-style:preserve-3d}
+.cx .ly{position:absolute;inset:0;transform-style:preserve-3d;transition:filter .4s ease,opacity .4s ease}
+.cx .ly svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 18px 22px rgba(0,0,0,.28))}
+.cx .ly .tag{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;background:#fff;color:#13202A;font:600 12px var(--mono);display:grid;place-items:center;opacity:0;transition:.3s;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.cx.open .ly .tag{opacity:1}
+.cx .ly.on .tag{background:var(--gold)}
+.cx.focus .ly:not(.on){opacity:.42;filter:saturate(.6)}
+.cx .ly.on svg{filter:drop-shadow(0 0 18px rgba(243,194,91,.55)) drop-shadow(0 18px 22px rgba(0,0,0,.28))}
+
+@media(max-width:860px){
+  .cx .stage{grid-template-columns:1fr;grid-template-rows:auto auto;align-content:center;gap:0;padding-top:112px;padding-bottom:92px}
+  .cx .txt{order:2;text-align:center}
+  .cx .scene{order:1;height:36vh;height:36svh}
+  .cx h2{font-size:24px;margin-bottom:8px}
+  .cx .cxs{min-height:120px}
+  .cx .st p{margin:0 auto;font-size:14px}
+  .cx .st b{justify-content:center;font-size:17px}
+  .cx .prog{justify-content:center;margin-top:10px}
+  .cx .prog .bar{flex-basis:110px}
+  .cx .rig{width:70%}
+}
+@media(prefers-reduced-motion:reduce){
+  .cx{height:auto}.cx .stage{position:relative;height:auto;padding-top:60px;padding-bottom:60px}
+  .cx .st{position:relative;opacity:1;transform:none;margin-bottom:14px}.cx .cxs{min-height:0}
+  .cx .cta{opacity:1;transform:none;pointer-events:auto}
+}
 
 /* pied + boutons flottants */
 .pied{background:#071d20;color:#b9d3d6;padding:34px 0;margin-top:30px}
@@ -470,9 +536,10 @@ function renderPublic(){
    +'</div><div class="heroLogo" id="heroLogo"><img src="/logo-mark-white.png" alt="ESBAT"><canvas id="heroFx" aria-hidden="true"></canvas></div></div></div>'
    +'<div class="chiffres"><div><b data-n="6">0</b><span>métiers</span></div><div><b data-n="2" data-suf=" h">0</b><span>délai cible urgence</span></div><div><b data-n="3">0</b><span>formules</span></div><div><b data-n="1">0</b><span>prix fixe par mois</span></div></div></section>'
    +'<div class="marq"><div class="tr">'+mq+mq+'</div></div>'
-   +'<div class="wrap">'
+   +'<div class="pubDark"><div class="pubBg" aria-hidden="true"><i class="pb1"></i><i class="pb2"></i><i class="pb3"></i></div><div class="wrap">'
    +'<section id="metiers"><div class="secT rv" style="text-align:center"><h2>Quel est votre problème ?</h2><p>Cliquez sur le métier concerné : on s\'occupe du reste.</p></div><div class="mGrid">'+metiers+'</div></section>'
    +'<section><div class="secT rv" style="text-align:center"><h2>Comment ça marche</h2></div><div class="steps" id="stepsBox">'+steps+'</div></section>'
+   +'</div>'+cxHTML()+'<div class="wrap">'
    +'<section id="formules"><div class="secT rv" style="text-align:center"><h2>Nos formules</h2><p>Un prix fixe par mois, sans devis ni surprise.</p></div>'
    +'<div class="quiz rv"><h3>Quelle formule est faite pour vous ?</h3>'
    +'<div class="q"><small>Votre logement</small><div class="chips"><button class="chipB" data-k="log" data-v="studio" onclick="quiz(this)">Studio / appartement</button><button class="chipB" data-k="log" data-v="maison" onclick="quiz(this)">Maison</button><button class="chipB" data-k="log" data-v="villa" onclick="quiz(this)">Grande villa / plusieurs équipements</button></div></div>'
@@ -490,7 +557,7 @@ function renderPublic(){
    +'<div class="champ"><label>Votre équipement / besoin (facultatif)</label><textarea id="sMsg" placeholder="Ex. 3 climatiseurs, un chauffe-eau…"></textarea></div>'
    +'<button class="btn primaire" style="width:100%;justify-content:center" onclick="souscrire()">Envoyer ma demande</button>'
    +'<p style="text-align:center;font-size:12.5px;color:var(--muted);margin-top:12px">Déjà client ? <a href="#" onclick="openAuth();return false">Se connecter à mon espace</a></p>'
-   +'</div></section></div>'
+   +'</div></section></div></div>'
    +'<footer class="pied"><div class="wrap"><div class="row"><div style="display:flex;align-items:center;gap:16px"><img src="/logo-mark.png" alt="ESBAT"><div><b style="color:#fff">ESBAT ASSISTANCE</b><small>L\'excellence technique · Abidjan</small></div></div>'
    +'<a class="btn gold" href="https://wa.me/'+S.wa+'" target="_blank" rel="noopener">Nous écrire sur WhatsApp</a></div></div></footer>'
    +'<div class="flo"><button class="sosB" onclick="openSignal()">Signaler un problème</button><a class="waB" href="https://wa.me/'+S.wa+'" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.2-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.9c.1.2.1.4 0 .5l-.4.6c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.8.9c.3.1.5.2.5.3.1.2.1.8-.1 1.4z"/></svg></a></div>';
@@ -504,6 +571,7 @@ function stopFX(){
   (S.timers||[]).forEach(function(t){clearTimeout(t);clearInterval(t);}); S.timers=[];
   if(S.io){S.io.disconnect();S.io=null;}
   if(S.fx){S.fx.stop();S.fx=null;}
+  if(S.cx){S.cx.stop();S.cx=null;}
 }
 function addTimer(t){(S.timers=S.timers||[]).push(t);return t;}
 function countUp(el){
@@ -528,8 +596,8 @@ function typewriter(){
   (function tick(){
     if(!$('tw'))return; var w=words[wi];
     if(!del&&ci===0)window.dispatchEvent(new CustomEvent('esbat:metier',{detail:S.metiers[wi]}));
-    if(!del){ci++;el.textContent=w.slice(0,ci);if(ci===w.length){del=true;return void addTimer(setTimeout(tick,1700));}}
-    else{ci--;el.textContent=w.slice(0,ci)||' ';if(ci===0){del=false;wi=(wi+1)%words.length;}}
+    if(!del){ci++;el.textContent=w.slice(0,ci);if(ci===w.length){del=true;return void addTimer(setTimeout(function(){window.dispatchEvent(new CustomEvent('esbat:metier',{detail:'ring'}));tick();},2600));}}
+    else{ci--;el.textContent=w.slice(0,ci)||' ';if(ci===0){del=false;wi=(wi+1)%words.length;return void addTimer(setTimeout(tick,1800));}}
     addTimer(setTimeout(tick,del?38:78));
   })();
 }
@@ -539,7 +607,55 @@ function tilt(){
     c.addEventListener('mouseleave',function(){c.style.transform='';});
   });
 }
-function initPublicFX(){ stopFX(); heroParticles(); observeReveal($('app')); typewriter(); tilt(); }
+function initPublicFX(){ stopFX(); heroParticles(); cxInit(); observeReveal($('app')); typewriter(); tilt(); }
+/* ---------- section « le climatiseur qui s'ouvre » (au défilement) ---------- */
+function cxHTML(){return `<section class="cx" id="cx" aria-label="Ce que vérifie le technicien à chaque visite"> <div class="stage"> <div class="bgWord" id="cxWord">ENTRETIEN</div> <div class="txt"> <div class="kick">Visite préventive incluse</div> <h2>Ce que le technicien vérifie, pièce par pièce</h2> <div class="cxs" id="cxSteps"> <div class="st on" data-s="0"><b>Votre climatiseur, de l'intérieur</b><p>Six points de contrôle, tous compris dans votre abonnement. Continuez à faire défiler.</p></div> <div class="st" data-s="1"><b><i>1</i>Façade et volets</b><p>Nettoyage de la façade et des volets d'air, contrôle de l'affichage et de la télécommande.</p></div> <div class="st" data-s="2"><b><i>2</i>Filtres</b><p>Démontés, lavés et séchés. Un filtre encrassé fait monter la facture d'électricité.</p></div> <div class="st" data-s="3"><b><i>3</i>Batterie froide</b><p>Ailettes nettoyées et désinfectées : un air plus sain et un froid qui arrive plus vite.</p></div> <div class="st" data-s="4"><b><i>4</i>Turbine</b><p>Dépoussiérée pour un souffle régulier, sans bruit ni mauvaise odeur.</p></div> <div class="st" data-s="5"><b><i>5</i>Carte électronique</b><p>Connexions et tension contrôlées pour prévenir la panne avant qu'elle n'arrive.</p></div> <div class="st" data-s="6"><b><i>6</i>Raccords et gaz</b><p>Recherche de fuite, pression du gaz et écoulement de l'eau de condensation.</p></div> <div class="st" data-s="7"><b>Tout est inclus</b><p>Ces six contrôles font partie de votre visite préventive, à prix fixe chaque mois.</p></div> </div> <div class="prog"><b id="cxN">0</b>/6 points vérifiés<span class="bar"><i id="cxBar"></i></span></div> <button type="button" class="cta" id="cxCta" onclick="goTo('formules')">Voir les formules</button> </div> <div class="scene" aria-hidden="true"> <svg class="ring" id="cxRing" viewBox="0 0 600 600"> <defs><path id="cxCircle" d="M300,300 m-262,0 a262,262 0 1,1 524,0 a262,262 0 1,1 -524,0"/></defs> <text><textPath href="#cxCircle">ENTRETIEN · DÉPANNAGE · PRIX FIXE · VISITE PRÉVENTIVE · ESBAT · ENTRETIEN · DÉPANNAGE · PRIX FIXE ·</textPath></text> </svg> <div class="rig" id="cxRig"> <!-- 6 : châssis, tuyaux (fond) --> <div class="ly" data-l="6"><span class="tag">6</span> <svg viewBox="0 0 460 160"><rect x="8" y="8" width="444" height="130" rx="18" fill="#D9E2E6"/><rect x="28" y="24" width="404" height="98" rx="10" fill="none" stroke="#B5C3CA" stroke-width="3" stroke-dasharray="10 8"/> <path d="M60 138 v14 q0 8 -8 8 h-46" stroke="#C98B4B" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M84 138 v18 q0 8 -8 8 h-70" stroke="#E0A867" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M110 138 v22" stroke="#8FB7C9" stroke-width="6" fill="none" stroke-linecap="round"/></svg></div> <!-- 5 : carte électronique --> <div class="ly" data-l="5"><span class="tag">5</span> <svg viewBox="0 0 460 160"><rect x="318" y="30" width="118" height="84" rx="8" fill="#1F7A4D"/><g fill="#13202A"><rect x="334" y="44" width="30" height="22" rx="3"/><rect x="376" y="44" width="44" height="14" rx="3"/><rect x="376" y="66" width="20" height="20" rx="3"/></g> <g stroke="#F3C25B" stroke-width="2.5" fill="none"><path d="M334 96 h40 v-10 h30"/><path d="M349 66 v20 h-8"/><path d="M410 86 v14 h14"/></g><g fill="#E6E9EB"><rect x="400" y="70" width="10" height="16" rx="2"/><circle cx="336" cy="104" r="4"/><circle cx="424" cy="40" r="4"/></g></svg></div> <!-- 4 : turbine --> <div class="ly" data-l="4"><span class="tag">4</span> <svg viewBox="0 0 460 160"><rect x="40" y="92" width="260" height="40" rx="20" fill="#2A3B47"/><g stroke="#9FB2BD" stroke-width="3"> <path d="M58 96 v32M70 96 v32M82 96 v32M94 96 v32M106 96 v32M118 96 v32M130 96 v32M142 96 v32M154 96 v32M166 96 v32M178 96 v32M190 96 v32M202 96 v32M214 96 v32M226 96 v32M238 96 v32M250 96 v32M262 96 v32M274 96 v32M286 96 v32"/></g> <rect x="300" y="100" width="22" height="24" rx="6" fill="#6F8796"/></svg></div> <!-- 3 : batterie froide (évaporateur) --> <div class="ly" data-l="3"><span class="tag">3</span> <svg viewBox="0 0 460 160"><rect x="30" y="34" width="290" height="62" rx="6" fill="#B7C9D3"/><g stroke="#8AA3B1" stroke-width="2"> <path d="M40 38 v54M48 38 v54M56 38 v54M64 38 v54M72 38 v54M80 38 v54M88 38 v54M96 38 v54M104 38 v54M112 38 v54M120 38 v54M128 38 v54M136 38 v54M144 38 v54M152 38 v54M160 38 v54M168 38 v54M176 38 v54M184 38 v54M192 38 v54M200 38 v54M208 38 v54M216 38 v54M224 38 v54M232 38 v54M240 38 v54M248 38 v54M256 38 v54M264 38 v54M272 38 v54M280 38 v54M288 38 v54M296 38 v54M304 38 v54M312 38 v54"/></g> <g fill="none" stroke="#C98B4B" stroke-width="5" stroke-linecap="round"><path d="M30 46 q-14 0 -14 12 q0 12 14 12"/><path d="M30 72 q-14 0 -14 10 q0 10 14 10"/><path d="M320 46 q14 0 14 13 q0 13 -14 13"/></g></svg></div> <!-- 2 : filtres --> <div class="ly" data-l="2"><span class="tag">2</span> <svg viewBox="0 0 460 160"><defs><pattern id="cxMesh" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0 L8 8 M8 0 L0 8" stroke="#6A8FA0" stroke-width="1"/></pattern></defs> <g><rect x="34" y="22" width="134" height="80" rx="8" fill="#E9F1F4" stroke="#7E9EAD" stroke-width="3"/><rect x="40" y="28" width="122" height="68" rx="5" fill="url(#cxMesh)"/></g> <g><rect x="184" y="22" width="134" height="80" rx="8" fill="#E9F1F4" stroke="#7E9EAD" stroke-width="3"/><rect x="190" y="28" width="122" height="68" rx="5" fill="url(#cxMesh)"/></g></svg></div> <!-- 1 : façade --> <div class="ly" data-l="1"><span class="tag">1</span> <svg viewBox="0 0 460 160"><rect x="8" y="8" width="444" height="130" rx="22" fill="#FBFCFD"/><rect x="8" y="8" width="444" height="130" rx="22" fill="none" stroke="#DCE4E8" stroke-width="2"/> <path d="M8 104 h444 v12 q0 22 -22 22 h-400 q-22 0 -22 -22 z" fill="#EEF2F4"/><g stroke="#C5D1D7" stroke-width="3" stroke-linecap="round"><path d="M40 118 h380"/><path d="M48 128 h364"/></g> <rect x="360" y="40" width="62" height="26" rx="7" fill="#13202A"/><text x="391" y="59" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="16" font-weight="600" fill="#5FE0C2">22°</text> <circle cx="410" cy="82" r="4" fill="#3DDC84"/><text x="40" y="64" font-family="IBM Plex Sans,sans-serif" font-size="20" font-weight="700" fill="#0C6B70" letter-spacing="2">ESBAT</text></svg></div> </div> </div> </div> </section>`;}
+function cxInit(){
+  var sec=document.getElementById('cx'); if(!sec)return;
+  var rig=document.getElementById('cxRig'), ring=document.getElementById('cxRing'), word=document.getElementById('cxWord');
+  var layers=[].slice.call(rig.querySelectorAll('.ly')), steps=[].slice.call(sec.querySelectorAll('.st'));
+  var nEl=document.getElementById('cxN'), bar=document.getElementById('cxBar'), cta=document.getElementById('cxCta');
+  var bgs=['#07383B','#0B4F55','#0C6B70','#1C5E86','#2B4F7A','#5A4A1E','#7A3B2E','#07383B'];
+  var words=['ENTRETIEN','FAÇADE','FILTRES','FROID','TURBINE','CARTE','GAZ','INCLUS'];
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cur=-1, ticking=false;
+  function clamp(v,a,b){return v<a?a:v>b?b:v;}
+  function ss(a,b,v){var t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);}
+  function setStep(s){
+    if(s===cur)return; cur=s;
+    steps.forEach(function(e){e.classList.toggle('on',+e.dataset.s===s);});
+    layers.forEach(function(l){l.classList.toggle('on',+l.dataset.l===s);});
+    sec.classList.toggle('focus',s>=1&&s<=6);
+    sec.style.setProperty('--bg1',bgs[s]); word.textContent=words[s];
+    var done=Math.min(6,Math.max(0,s===7?6:s)); nEl.textContent=done; bar.style.width=(done/6*100)+'%';
+    cta.classList.toggle('on',s===7);
+  }
+  function render(){
+    ticking=false;
+    var r=sec.getBoundingClientRect(), total=sec.offsetHeight-innerHeight;
+    var p=clamp(-r.top/total,0,1);
+    var open=ss(.04,.2,p)*(1-ss(.86,.97,p));            /* 0 fermé → 1 ouvert */
+    var gap=(innerWidth<=860?44:78)*open;               /* écart entre les pièces (profondeur) */
+    var ry=-38+28*p, rx=10+10*open;                       /* rotation de la scène */
+    rig.style.transform='rotateX('+rx+'deg) rotateY('+ry+'deg)';
+    layers.forEach(function(l){var k=6-(+l.dataset.l);    /* 0 = fond, 5 = façade */
+      l.style.transform='translateZ('+((k-2.5)*gap)+'px) translateY('+((k-2.5)*(innerWidth<=860?-9:-15)*open)+'px)';});
+    ring.style.transform='rotate('+(p*300)+'deg)';
+    word.style.transform='translate('+(-50-8*p+4)+'%,-50%)';
+    sec.classList.toggle('open',open>.5);
+    var s=p<.22?0:(p>=.86?7:1+Math.min(5,Math.floor((p-.22)/(.64/6))));
+    setStep(s);
+  }
+  function onScroll(){ if(!ticking){ticking=true;requestAnimationFrame(render);} }
+  if(reduce){ /* sans animation : vue éclatée fixe, tous les points visibles */
+    layers.forEach(function(l){var k=6-(+l.dataset.l);l.style.transform='translateZ('+((k-2.5)*60)+'px)';});
+    rig.style.transform='rotateX(14deg) rotateY(-26deg)'; sec.classList.add('open'); nEl.textContent=6; bar.style.width='100%';
+    return;
+  }
+  addEventListener('scroll',onScroll,{passive:true}); addEventListener('resize',onScroll); render();
+  S.cx={stop:function(){removeEventListener('scroll',onScroll);removeEventListener('resize',onScroll);}};
+}
+
 
 /* ---------- héros en particules (effet 3D léger, sans bibliothèque) ----------
    Les points forment le logo ESBAT puis l'icône du métier affiché par le texte animé.
@@ -548,9 +664,10 @@ function heroParticles(){
   var box=$('heroLogo'), cv=$('heroFx');
   if(!box||!cv||!cv.getContext)return;
   if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  var small=window.innerWidth<=860, N=small?700:1800, G=180;
+  var small=window.innerWidth<=860, N=small?600:1500, G=180;
   var ctx=cv.getContext('2d'), dpr=Math.min(window.devicePixelRatio||1,2);
-  var W=0,H=0,R=0, P=[], shapes={}, cur='logo', raf=0, alive=true, visible=true, t0=performance.now(), mx=-1e4, my=-1e4, queued=null, holdUntil=t0+1600;
+  var logoImg=box.querySelector('img'), occ=null;
+  var W=0,H=0,R=0, P=[], shapes={}, cur='ring', raf=0, alive=true, visible=true, t0=performance.now(), mx=-1e4, my=-1e4, queued=null, holdUntil=t0+2400;
 
   function pts(draw){                       /* dessine une forme hors écran et en tire N points */
     var c=document.createElement('canvas');c.width=c.height=G;var g=c.getContext('2d');
@@ -559,6 +676,11 @@ function heroParticles(){
     for(var y=0;y<G;y+=2)for(var x=0;x<G;x+=2)if(d[(y*G+x)*4+3]>120)a.push([x,y]);
     if(!a.length)return null;
     var o=[];for(var i=0;i<N;i++){var q=a[(Math.random()*a.length)|0];o.push([(q[0]-G/2)/(G/2),(q[1]-G/2)/(G/2),(Math.random()-.5)*.28]);}
+    return o;
+  }
+  function ringPts(){                       /* anneau incliné qui tourne autour du bâtiment */
+    var o=[];for(var i=0;i<N;i++){var a=Math.random()*6.283,r=1.02+(Math.random()-.5)*.12+(i%5===0?.16:0);
+      o.push([Math.cos(a)*r,-.12+(Math.random()-.5)*.05,Math.sin(a)*r]);}
     return o;
   }
   var icons={
@@ -572,9 +694,12 @@ function heroParticles(){
     Peinture:function(g){g.beginPath();g.roundRect?g.roundRect(22,22,118,46,10):g.rect(22,22,118,46);g.fill();
       g.beginPath();g.moveTo(140,45);g.lineTo(160,45);g.lineTo(160,92);g.lineTo(90,92);g.lineTo(90,112);g.stroke();g.fillRect(80,110,20,58);}
   };
-  function size(){var r=cv.getBoundingClientRect();W=cv.width=Math.max(1,r.width*dpr);H=cv.height=Math.max(1,r.height*dpr);R=Math.min(W,H)*.42;}
+  function size(){var r=cv.getBoundingClientRect();W=cv.width=Math.max(1,r.width*dpr);H=cv.height=Math.max(1,r.height*dpr);R=Math.min(W,H)*.42;
+    var ir=logoImg&&logoImg.getBoundingClientRect(); occ=ir&&ir.width?{x0:(ir.left-r.left)*dpr,x1:(ir.right-r.left)*dpr,y0:(ir.top-r.top)*dpr,y1:(ir.bottom-r.top)*dpr}:null;}
+  /* le bâtiment (logo) est visible avec l'anneau ; il s'efface quand les points dessinent un métier */
   function morph(name){
     var s=shapes[name];if(!s)return;cur=name;
+    box.classList.toggle('showLogo',name==='ring');
     for(var i=0;i<N;i++){var p=P[i];p.t=s[i];p.vx+=(Math.random()-.5)*.09;p.vy+=(Math.random()-.5)*.09;p.vz+=(Math.random()-.5)*.09;}
   }
   function onMetier(e){ if(!P.length||performance.now()<holdUntil){queued=e.detail;return;} morph(e.detail); }
@@ -585,17 +710,21 @@ function heroParticles(){
   function frame(now){
     raf=0; if(!alive||!visible||document.hidden)return;
     if(queued&&now>=holdUntil){morph(queued);queued=null;}
-    var t=(now-t0)/1000, ay=Math.sin(t*.45)*.55, ax=Math.sin(t*.3)*.12, cy=Math.cos(ay), sy=Math.sin(ay), cx=Math.cos(ax), sx=Math.sin(ax), f=2.6;
+    var ring=cur==='ring', t=(now-t0)/1000;
+    var ay=ring?0:Math.sin(t*.45)*.55, ax=ring?.42:Math.sin(t*.3)*.12, cy=Math.cos(ay), sy=Math.sin(ay), cx=Math.cos(ax), sx=Math.sin(ax), f=2.6;
+    var sp=t*.7, cs=Math.cos(sp), sn=Math.sin(sp);
     ctx.clearRect(0,0,W,H);
     for(var i=0;i<N;i++){
-      var p=P[i];
-      p.vx=(p.vx+(p.t[0]-p.x)*.05)*.86; p.vy=(p.vy+(p.t[1]-p.y)*.05)*.86; p.vz=(p.vz+(p.t[2]-p.z)*.05)*.86;
+      var p=P[i], tx=p.t[0], ty=p.t[1], tz=p.t[2];
+      if(ring){var rx=tx*cs-tz*sn;tz=tx*sn+tz*cs;tx=rx;}     /* l'anneau tourne en continu */
+      p.vx=(p.vx+(tx-p.x)*.05)*.86; p.vy=(p.vy+(ty-p.y)*.05)*.86; p.vz=(p.vz+(tz-p.z)*.05)*.86;
       p.x+=p.vx; p.y+=p.vy; p.z+=p.vz;
       var x=p.x*cy-p.z*sy, z=p.x*sy+p.z*cy, y=p.y*cx-z*sx; z=p.y*sx+z*cx;   /* rotation Y puis X */
       var k=f/(f+z), px=W/2+x*R*k, py=H/2+y*R*k;
       var dx=px-mx, dy=py-my, d2=dx*dx+dy*dy, rr=(60*dpr)*(60*dpr);
       if(d2<rr){var fo=(1-d2/rr)*.04;p.vx+=dx/(Math.sqrt(d2)+1)*fo;p.vy+=dy/(Math.sqrt(d2)+1)*fo;}
-      var a=Math.max(.25,Math.min(1,.55+(-z)*1.4)), sz=(p.gold?2.2:1.7)*dpr*k;
+      var a=Math.max(.2,Math.min(1,.55+(-z)*1.4)), sz=(p.gold?2.2:1.7)*dpr*k;
+      if(ring&&z>0){ if(occ&&px>occ.x0&&px<occ.x1&&py>occ.y0&&py<occ.y1)continue; a*=.5; }  /* l'arrière de l'anneau passe derrière le bâtiment */
       ctx.fillStyle=p.gold?'rgba(243,194,91,'+a+')':'rgba(255,255,255,'+(a*.9)+')';
       ctx.fillRect(px,py,sz,sz);
     }
@@ -603,22 +732,17 @@ function heroParticles(){
   }
   function loop(){ if(!raf&&alive&&visible&&!document.hidden)raf=requestAnimationFrame(frame); }
 
-  window.addEventListener('esbat:metier',onMetier);
-  var img=new Image(); img.src='/logo-mark-white.png';
-  img.onload=function(){
-    if(!alive)return; holdUntil=performance.now()+1600;
-    shapes.logo=pts(function(g){var s=Math.min(G/img.width,G/img.height)*.92,w=img.width*s,h=img.height*s;g.drawImage(img,(G-w)/2,(G-h)/2,w,h);});
-    Object.keys(icons).forEach(function(k){shapes[k]=pts(icons[k]);});
-    if(!shapes.logo)return;                 /* échec : on garde l'image fixe */
-    for(var i=0;i<N;i++){var a=Math.random()*6.283,r=1.6+Math.random();
-      P.push({x:Math.cos(a)*r,y:Math.sin(a)*r,z:(Math.random()-.5)*2,vx:0,vy:0,vz:0,t:shapes.logo[i],gold:Math.random()<.16});}
-    box.classList.add('fx'); size();
-    window.addEventListener('resize',size);
-    cv.addEventListener('pointermove',onMove); cv.addEventListener('pointerleave',onLeave);
-    document.addEventListener('visibilitychange',onVis);
-    if('IntersectionObserver' in window){S.fxIo=new IntersectionObserver(function(es){visible=es[0].isIntersecting;loop();});S.fxIo.observe(cv);}
-    loop();
-  };
+  shapes.ring=ringPts();
+  Object.keys(icons).forEach(function(k){shapes[k]=pts(icons[k]);});
+  for(var i=0;i<N;i++){var an=Math.random()*6.283,r=1.6+Math.random();
+    P.push({x:Math.cos(an)*r,y:Math.sin(an)*r,z:(Math.random()-.5)*2,vx:0,vy:0,vz:0,t:shapes.ring[i],gold:Math.random()<.16});}
+  box.classList.add('fx','showLogo'); size();
+  if(logoImg&&!logoImg.complete)logoImg.addEventListener('load',size);
+  window.addEventListener('esbat:metier',onMetier); window.addEventListener('resize',size);
+  cv.addEventListener('pointermove',onMove); cv.addEventListener('pointerleave',onLeave);
+  document.addEventListener('visibilitychange',onVis);
+  if('IntersectionObserver' in window){S.fxIo=new IntersectionObserver(function(es){visible=es[0].isIntersecting;loop();});S.fxIo.observe(cv);}
+  loop();
   S.fx={stop:function(){
     alive=false; if(raf)cancelAnimationFrame(raf); raf=0;
     window.removeEventListener('resize',size); window.removeEventListener('esbat:metier',onMetier);
