@@ -164,6 +164,9 @@ section{padding:34px 0}
 .btn:active:not(:disabled){transform:translateY(0)}
 .heroLogo{display:grid;place-items:center;position:relative}
 .heroLogo img{width:min(100%,380px);filter:drop-shadow(0 20px 40px rgba(0,0,0,.35));animation:bob 6s ease-in-out infinite}
+.heroLogo canvas{display:none;width:min(100%,420px);aspect-ratio:1/1;cursor:crosshair}
+.heroLogo.fx canvas{display:block}.heroLogo.fx img{display:none}.heroLogo.fx::after{inset:4%}
+@media(max-width:860px){.heroX .heroLogo.fx{display:grid;margin:6px auto 0}.heroLogo.fx canvas{width:min(62vw,230px)}.heroLogo.fx::after{display:none}}
 .heroLogo::after{content:"";position:absolute;inset:8% 6%;border:1px dashed rgba(255,255,255,.28);border-radius:24px;animation:spinSlow 40s linear infinite;pointer-events:none}
 @keyframes bob{50%{transform:translateY(-12px)}}
 @keyframes spinSlow{to{transform:rotate(360deg)}}
@@ -342,7 +345,7 @@ section{padding:34px 0}
         <div class="champ"><label>Nom</label><input id="aNom" placeholder="Votre nom"></div>
       </div>
       <div class="champ"><label>Email</label><input id="aEmail" type="email" placeholder="vous@exemple.com"></div>
-      <div class="champ"><label>Mot de passe</label><input id="aPass" type="password" placeholder="••••••••"></div>
+      <div class="champ"><label>Mot de passe</label><input id="aPass" type="password" placeholder="8 caractères minimum" autocomplete="current-password"></div>
       <div id="authErr" style="color:var(--danger);font-size:13px;margin-bottom:10px;display:none"></div>
       <button class="btn primaire" style="width:100%;justify-content:center" id="aSubmit" onclick="submitAuth()">Se connecter</button>
       <p style="text-align:center;font-size:13px;color:var(--muted);margin-top:14px">
@@ -464,7 +467,7 @@ function renderPublic(){
    +'<h1>Un seul abonnement pour <span class="tw" id="tw">&nbsp;</span></h1>'
    +'<p class="lead">Climatisation, froid, électricité, plomberie, menuiserie et peinture : une équipe à prix fixe mensuel, visite préventive incluse et dépannage rapide.</p>'
    +'<div class="btns"><button class="btn gold lg" onclick="openSignal()">Signaler un problème</button><button class="btn light lg" onclick="goTo(\'souscrire\')">Souscrire un abonnement</button></div>'
-   +'</div><div class="heroLogo"><img src="/logo-mark-white.png" alt="ESBAT"></div></div></div>'
+   +'</div><div class="heroLogo" id="heroLogo"><img src="/logo-mark-white.png" alt="ESBAT"><canvas id="heroFx" aria-hidden="true"></canvas></div></div></div>'
    +'<div class="chiffres"><div><b data-n="6">0</b><span>métiers</span></div><div><b data-n="2" data-suf=" h">0</b><span>délai cible urgence</span></div><div><b data-n="3">0</b><span>formules</span></div><div><b data-n="1">0</b><span>prix fixe par mois</span></div></div></section>'
    +'<div class="marq"><div class="tr">'+mq+mq+'</div></div>'
    +'<div class="wrap">'
@@ -500,6 +503,7 @@ function choisir(n){var s=$('sFormule');if(s)s.value=n;goTo('souscrire');}
 function stopFX(){
   (S.timers||[]).forEach(function(t){clearTimeout(t);clearInterval(t);}); S.timers=[];
   if(S.io){S.io.disconnect();S.io=null;}
+  if(S.fx){S.fx.stop();S.fx=null;}
 }
 function addTimer(t){(S.timers=S.timers||[]).push(t);return t;}
 function countUp(el){
@@ -523,6 +527,7 @@ function typewriter(){
   if(!words.length)return; var wi=0,ci=0,del=false;
   (function tick(){
     if(!$('tw'))return; var w=words[wi];
+    if(!del&&ci===0)window.dispatchEvent(new CustomEvent('esbat:metier',{detail:S.metiers[wi]}));
     if(!del){ci++;el.textContent=w.slice(0,ci);if(ci===w.length){del=true;return void addTimer(setTimeout(tick,1700));}}
     else{ci--;el.textContent=w.slice(0,ci)||' ';if(ci===0){del=false;wi=(wi+1)%words.length;}}
     addTimer(setTimeout(tick,del?38:78));
@@ -534,7 +539,93 @@ function tilt(){
     c.addEventListener('mouseleave',function(){c.style.transform='';});
   });
 }
-function initPublicFX(){ stopFX(); observeReveal($('app')); typewriter(); tilt(); }
+function initPublicFX(){ stopFX(); heroParticles(); observeReveal($('app')); typewriter(); tilt(); }
+
+/* ---------- héros en particules (effet 3D léger, sans bibliothèque) ----------
+   Les points forment le logo ESBAT puis l'icône du métier affiché par le texte animé.
+   Coupé si l'utilisateur préfère moins d'animations, en pause hors écran ou onglet caché. */
+function heroParticles(){
+  var box=$('heroLogo'), cv=$('heroFx');
+  if(!box||!cv||!cv.getContext)return;
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var small=window.innerWidth<=860, N=small?700:1800, G=180;
+  var ctx=cv.getContext('2d'), dpr=Math.min(window.devicePixelRatio||1,2);
+  var W=0,H=0,R=0, P=[], shapes={}, cur='logo', raf=0, alive=true, visible=true, t0=performance.now(), mx=-1e4, my=-1e4, queued=null, holdUntil=t0+1600;
+
+  function pts(draw){                       /* dessine une forme hors écran et en tire N points */
+    var c=document.createElement('canvas');c.width=c.height=G;var g=c.getContext('2d');
+    g.fillStyle=g.strokeStyle='#fff';g.lineWidth=13;g.lineCap=g.lineJoin='round';draw(g);
+    var d=g.getImageData(0,0,G,G).data,a=[];
+    for(var y=0;y<G;y+=2)for(var x=0;x<G;x+=2)if(d[(y*G+x)*4+3]>120)a.push([x,y]);
+    if(!a.length)return null;
+    var o=[];for(var i=0;i<N;i++){var q=a[(Math.random()*a.length)|0];o.push([(q[0]-G/2)/(G/2),(q[1]-G/2)/(G/2),(Math.random()-.5)*.28]);}
+    return o;
+  }
+  var icons={
+    Climatisation:function(g){g.beginPath();g.roundRect?g.roundRect(18,40,144,58,14):g.rect(18,40,144,58);g.stroke();
+      g.fillRect(40,78,100,8);for(var i=0;i<3;i++){g.beginPath();var x=55+i*35;g.moveTo(x,118);g.bezierCurveTo(x-10,132,x+10,146,x,160);g.stroke();}},
+    Froid:function(g){g.translate(90,90);for(var i=0;i<6;i++){g.rotate(Math.PI/3);g.beginPath();g.moveTo(0,0);g.lineTo(0,-70);
+      g.moveTo(0,-44);g.lineTo(-18,-60);g.moveTo(0,-44);g.lineTo(18,-60);g.stroke();}g.setTransform(1,0,0,1,0,0);},
+    'Électricité':function(g){g.beginPath();g.moveTo(104,14);g.lineTo(42,100);g.lineTo(86,100);g.lineTo(72,166);g.lineTo(140,74);g.lineTo(96,74);g.closePath();g.fill();},
+    Plomberie:function(g){g.beginPath();g.moveTo(90,16);g.bezierCurveTo(60,62,36,88,36,114);g.arc(90,114,54,Math.PI,0,true);g.bezierCurveTo(144,88,120,62,90,16);g.fill();},
+    Menuiserie:function(g){g.translate(90,90);g.rotate(-Math.PI/4);g.fillRect(-9,-20,18,98);g.fillRect(-46,-50,92,32);g.fillRect(-60,-46,16,24);g.setTransform(1,0,0,1,0,0);},
+    Peinture:function(g){g.beginPath();g.roundRect?g.roundRect(22,22,118,46,10):g.rect(22,22,118,46);g.fill();
+      g.beginPath();g.moveTo(140,45);g.lineTo(160,45);g.lineTo(160,92);g.lineTo(90,92);g.lineTo(90,112);g.stroke();g.fillRect(80,110,20,58);}
+  };
+  function size(){var r=cv.getBoundingClientRect();W=cv.width=Math.max(1,r.width*dpr);H=cv.height=Math.max(1,r.height*dpr);R=Math.min(W,H)*.42;}
+  function morph(name){
+    var s=shapes[name];if(!s)return;cur=name;
+    for(var i=0;i<N;i++){var p=P[i];p.t=s[i];p.vx+=(Math.random()-.5)*.09;p.vy+=(Math.random()-.5)*.09;p.vz+=(Math.random()-.5)*.09;}
+  }
+  function onMetier(e){ if(!P.length||performance.now()<holdUntil){queued=e.detail;return;} morph(e.detail); }
+  function onMove(e){var r=cv.getBoundingClientRect();mx=(e.clientX-r.left)*dpr;my=(e.clientY-r.top)*dpr;}
+  function onLeave(){mx=my=-1e4;}
+  function onVis(){ if(!document.hidden)loop(); }
+
+  function frame(now){
+    raf=0; if(!alive||!visible||document.hidden)return;
+    if(queued&&now>=holdUntil){morph(queued);queued=null;}
+    var t=(now-t0)/1000, ay=Math.sin(t*.45)*.55, ax=Math.sin(t*.3)*.12, cy=Math.cos(ay), sy=Math.sin(ay), cx=Math.cos(ax), sx=Math.sin(ax), f=2.6;
+    ctx.clearRect(0,0,W,H);
+    for(var i=0;i<N;i++){
+      var p=P[i];
+      p.vx=(p.vx+(p.t[0]-p.x)*.05)*.86; p.vy=(p.vy+(p.t[1]-p.y)*.05)*.86; p.vz=(p.vz+(p.t[2]-p.z)*.05)*.86;
+      p.x+=p.vx; p.y+=p.vy; p.z+=p.vz;
+      var x=p.x*cy-p.z*sy, z=p.x*sy+p.z*cy, y=p.y*cx-z*sx; z=p.y*sx+z*cx;   /* rotation Y puis X */
+      var k=f/(f+z), px=W/2+x*R*k, py=H/2+y*R*k;
+      var dx=px-mx, dy=py-my, d2=dx*dx+dy*dy, rr=(60*dpr)*(60*dpr);
+      if(d2<rr){var fo=(1-d2/rr)*.04;p.vx+=dx/(Math.sqrt(d2)+1)*fo;p.vy+=dy/(Math.sqrt(d2)+1)*fo;}
+      var a=Math.max(.25,Math.min(1,.55+(-z)*1.4)), sz=(p.gold?2.2:1.7)*dpr*k;
+      ctx.fillStyle=p.gold?'rgba(243,194,91,'+a+')':'rgba(255,255,255,'+(a*.9)+')';
+      ctx.fillRect(px,py,sz,sz);
+    }
+    loop();
+  }
+  function loop(){ if(!raf&&alive&&visible&&!document.hidden)raf=requestAnimationFrame(frame); }
+
+  window.addEventListener('esbat:metier',onMetier);
+  var img=new Image(); img.src='/logo-mark-white.png';
+  img.onload=function(){
+    if(!alive)return; holdUntil=performance.now()+1600;
+    shapes.logo=pts(function(g){var s=Math.min(G/img.width,G/img.height)*.92,w=img.width*s,h=img.height*s;g.drawImage(img,(G-w)/2,(G-h)/2,w,h);});
+    Object.keys(icons).forEach(function(k){shapes[k]=pts(icons[k]);});
+    if(!shapes.logo)return;                 /* échec : on garde l'image fixe */
+    for(var i=0;i<N;i++){var a=Math.random()*6.283,r=1.6+Math.random();
+      P.push({x:Math.cos(a)*r,y:Math.sin(a)*r,z:(Math.random()-.5)*2,vx:0,vy:0,vz:0,t:shapes.logo[i],gold:Math.random()<.16});}
+    box.classList.add('fx'); size();
+    window.addEventListener('resize',size);
+    cv.addEventListener('pointermove',onMove); cv.addEventListener('pointerleave',onLeave);
+    document.addEventListener('visibilitychange',onVis);
+    if('IntersectionObserver' in window){S.fxIo=new IntersectionObserver(function(es){visible=es[0].isIntersecting;loop();});S.fxIo.observe(cv);}
+    loop();
+  };
+  S.fx={stop:function(){
+    alive=false; if(raf)cancelAnimationFrame(raf); raf=0;
+    window.removeEventListener('resize',size); window.removeEventListener('esbat:metier',onMetier);
+    document.removeEventListener('visibilitychange',onVis);
+    if(S.fxIo){S.fxIo.disconnect();S.fxIo=null;}
+  }};
+}
 var QZ={};
 function quiz(b){
   QZ[b.dataset.k]=b.dataset.v;
@@ -910,7 +1001,7 @@ function editUser(u){
     +'<div class="duo"><div class="champ"><label>Email (identifiant)</label><input id="euEmail" type="email" value="'+escH(u.email||'')+'"'+(u.id?' disabled':'')+'></div>'
     +'<div class="champ"><label>Téléphone</label><input id="euTel" value="'+escH(u.phone||'')+'"></div></div>'
     +'<div class="duo"><div class="champ"><label>Rôle</label><select id="euRole">'+['gestionnaire','regulateur','technicien'].map(function(r){return '<option value="'+r+'"'+(u.role===r?' selected':'')+'>'+ROLES_LBL[r]+'</option>';}).join('')+'</select></div>'
-    +'<div class="champ"><label>'+(u.id?'Nouveau mot de passe (facultatif)':'Mot de passe')+'</label><input id="euPass" type="text" placeholder="5 caractères minimum" autocomplete="off"></div></div>'
+    +'<div class="champ"><label>'+(u.id?'Nouveau mot de passe (facultatif)':'Mot de passe')+'</label><input id="euPass" type="text" placeholder="8 caractères minimum" autocomplete="off"></div></div>'
     +'<div class="champ"><label>Si technicien : fiche liée</label><select id="euTech"><option value="">— créer automatiquement —</option>'+(S.techs||[]).map(function(t){return '<option value="'+t.id+'"'+(u.technicienId===t.id?' selected':'')+'>'+escH(t.nom)+'</option>';}).join('')+'</select></div>'
     +'<button class="btn primaire" style="width:100%;justify-content:center" onclick="saveUser(\''+(u.id||'')+'\')">Enregistrer</button>');
 }
